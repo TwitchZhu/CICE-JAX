@@ -128,6 +128,19 @@ Timer 主表分列显示 `run`（原累计时间扣除编译）、`compile`（�
 
 近思可将 `--detailed-timing` 作为 case 路径之后的参数传给 `submit_jinsi.sh`。前后对照应使用相同的 A800 资源、SIF、输入、输出文件系统和编译缓存条件；本地五天检查用于验证数值和筛选改动，集群加速比需在近思实测。该选项需要由新版 `cice.setup` 创建的入口。
 
+therm1 有冰格点分批试验使用 `--therm1-batch-size 4096`。它按当前冰面积重新排序格点，完整求解含冰的批次，无冰批次保留通量、雪和融池等轻量更新；超过一批时继续处理后续批次，最后恢复原格点顺序。每个格点内部的类别顺序与收敛阈值不变。`0` 为默认值，使用原全域算法；正数为每批格点数，大于等于域内格点总数时也使用原算法。此参数需要新版生成的 `run.py`。
+
+在近思的 **CICE-JAX 源码根目录**执行以下命令，分别创建两个相同配置的五天 case，再复用现有 SIF 提交对照，源代码从绑定目录读取：
+
+```bash
+python cice.setup --case cases/gx3_5day_therm1_base --preset gx3_5day --inputdata ../CICE/input
+python cice.setup --case cases/gx3_5day_therm1_packed --preset gx3_5day --inputdata ../CICE/input
+sbatch configuration/scripts/machines/submit_jinsi.sh cases/gx3_5day_therm1_base
+sbatch configuration/scripts/machines/submit_jinsi.sh cases/gx3_5day_therm1_packed --therm1-batch-size 4096
+```
+
+阶段诊断可以追加 `--detailed-timing`。比较预热后的完整循环、therm1 分项和全部输出变量；单独记录首次编译与缓存加载。A800 的最佳批次大小及加速比需要实测，本地结果尚不能确定集群默认参数。
+
 入口保留当前经过五天试验的优化设置：x64、Picard 分块收敛、therm2/ridge 批量 JIT 等。短波计算继续沿用源码中局部关闭 CUDA command buffer 的兼容设置。只有遇到 command buffer 兼容问题时，再尝试全局关闭选项：
 
 ```bash

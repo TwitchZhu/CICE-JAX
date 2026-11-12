@@ -1,0 +1,57 @@
+{
+  "report_links": 22,
+  "completed_runs": 8,
+  "timers": 160,
+  "stable_windows_free_of_compile_and_output": true,
+  "final_output_hashes_match": true,
+  "run_coverage": [
+    {
+      "mode": "baseline",
+      "label": "cold",
+      "steps": 120,
+      "stage_calls": 2075
+    },
+    {
+      "mode": "baseline",
+      "label": "detailed",
+      "steps": 120,
+      "stage_calls": 4561
+    },
+    {
+      "mode": "baseline",
+      "label": "warm1",
+      "steps": 120,
+      "stage_calls": 2075
+    },
+    {
+      "mode": "baseline",
+      "label": "warm2",
+      "steps": 120,
+      "stage_calls": 2075
+    },
+    {
+      "mode": "candidate",
+      "label": "cold",
+      "steps": 120,
+      "stage_calls": 2075
+    },
+    {
+      "mode": "candidate",
+      "label": "detailed",
+      "steps": 120,
+      "stage_calls": 4561
+    },
+    {
+      "mode": "candidate",
+      "label": "warm1",
+      "steps": 120,
+      "stage_calls": 2075
+    },
+    {
+      "mode": "candidate",
+      "label": "warm2",
+      "steps": 120,
+      "stage_calls": 2075
+    }
+  ]
+}

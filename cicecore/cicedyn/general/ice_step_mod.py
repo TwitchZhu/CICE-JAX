@@ -47,6 +47,7 @@ DEBUG_REPLAY_ATMO_PSI = False
 DEBUG_REPLAY_ATMO_MATH = False
 PROFILE_PICARD_STEPS = None
 PICARD_BATCH_STOP = False
+THERM1_ACTIVE_CAPACITY = 0
 THERM2_BATCH_JIT = False
 RIDGE_BATCH_JIT = False
 RIDGE_BATCH_STOP = False
@@ -211,6 +212,7 @@ def step_therm1(pytree, static, timing=None):
     options["profile_picard"] = (
         PROFILE_PICARD_STEPS is not None and int(options["ktherm"]) == 2)
     options["picard_batch_stop"] = PICARD_BATCH_STOP and int(options["ktherm"]) == 2
+    options["therm1_active_capacity"] = THERM1_ACTIVE_CAPACITY
     init = static["ice_init"]
     options["debug_model_ponds_inputs"] = (
         bool(init["debug_model"]) and bool(init["debug_model_ponds_inputs"])
