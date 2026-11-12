@@ -156,6 +156,22 @@ Delta-Eddington radiation 按当前 `aicen > puny` 对格点—类别组合稳�
 
 证据：[完整报告](../cases/gx3_5day_therm2/README.md)、[三组汇总](../cases/gx3_5day_therm2/summary.json)、[九次运行](../cases/gx3_5day_therm2/runs.csv)、[Timer 分项](../cases/gx3_5day_therm2/timers.csv)、[同输入核验](../cases/gx3_5day_therm2/snapshot_check.json)、[核验摘要](../cases/gx3_5day_therm2/verification.json)。
 
+## DIAG-001：普通时间步 GPU 利用率诊断
+
+**状态：诊断完成，保留 OPT-001～004；没有实施新优化。日期：2026-11-12。**
+
+运行源码 `770ac4c`，RTX 3060 Ti / WSL / JAX 0.6.2 / x64。只新增一个五天诊断 case，采集第 20～40 步，分析完整第 21～39 步；未开启全程逐阶段同步，三份 NetCDF 与 OPT-004 最终候选 SHA-256 完全一致。证据随 `DIAG-001:` 本地 Git 提交保存，不推送 GitHub。
+
+- 采集窗口完整循环 266.529 ms/步，编译和保存均为零；同次采集后 41～119 步 250.358 ms/步。窗口内 NVML 采样均值 62.7%。采集开销和时段不同，不能当作优化前后比较。
+- therm1 每步 75.79 次 4 字节 D2H 和同步，占窗口内 `cuStreamSynchronize` 次数的 85.4%；主机函数 58.543 ms/步，设备 kernel 约 24.162 ms/步。同步含 GPU 工作等待，不是全部可消除开销。
+- 全部阶段约 10,521 kernel/步，其中 72.9% 小于 10 微秒；therm1 约 4,101 kernel/步。普通 H2D/D2H 设备拷贝合计约 0.607 ms/步，关注小反馈的延迟和提交成本。
+- 本地 GPU/主机时钟无法满足校准及提交先后约束，不做微秒级空闲因果归因；保留原始轨迹及校验记录。没有采集实际 SM occupancy 或带宽利用率。
+- 全作业日志编译/加载 63.910 s、run 桶 51.283 s、保存 76.594 s、总时长 200.347 s；run 桶包含外部采集控制开销，不能当作纯执行基准。
+
+建议下一轮优先实验 therm1 循环展开和收敛检查间隔，保留逐列冻结与物理判据，再做五天数值和完整循环对照。近思须在同一 SIF、A800 资源上验证；没有承诺 GPU 利用率 90% 或本地收益可直接迁移。本诊断不占用下一轮 `OPT-005` 编号。
+
+证据：[完整报告](../cases/gx3_5day_gpu_diagnosis/README.md)、[汇总](../cases/gx3_5day_gpu_diagnosis/summary.json)、[主机阶段](../cases/gx3_5day_gpu_diagnosis/host_scopes.csv)、[设备模块](../cases/gx3_5day_gpu_diagnosis/gpu_modules.csv)、[阶段内 CUDA API](../cases/gx3_5day_gpu_diagnosis/scope_cuda_api.csv)、[时钟校验](../cases/gx3_5day_gpu_diagnosis/clock_validation.json)。
+
 ## 近思待办
 
 对 OPT-002/003/004 的单项与组合，在同一 A800 资源、SIF、输入及输出文件系统下做匹配对照；保留源代码和镜像校验值、调度资源、日志与数值检查。最佳批大小由集群完整循环实测决定。创建与提交入口见 [SERVER_RUN.md](SERVER_RUN.md)。当前没有近思性能结果，也未将本地参数改为默认值。

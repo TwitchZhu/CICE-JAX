@@ -6,6 +6,7 @@
 
 ## 当前看哪些结果
 
+- **最新 GPU 利用率诊断（未改物理算法）**：[gx3_5day_gpu_diagnosis](gx3_5day_gpu_diagnosis/README.md)。完整五天数值一致；第 21～39 步发现 therm1 每步约 76 次标量回读/同步，优先研究控制流开销。附 profiler 时钟限制、主机/API/设备分项证据和近思验证建议。
 - **最新 therm2 五天优化**：[gx3_5day_therm2](gx3_5day_therm2/README.md)。三组普通对照完整循环平均缩短约 2.1%，详细诊断 therm2 缩短约 36.7%；短作业平均总时间增加，保留为默认关闭的实验选项。含九次五天运行、同输入核验及源码校验记录，近思 A800 待验证。
 - **最新 radiation 五天优化**：[gx3_5day_radiation](gx3_5day_radiation/README.md)。两组均启用 therm1 优化，radiation 分批带来稳定循环约 8.1% 的新增缩短；含逐步计时、GPU 和数值核验。近思 A800 待验证。
 - **第二轮 therm1 五天优化**：[gx3_5day_therm1](gx3_5day_therm1/README.md)。两组交替复测，稳定循环缩短约 9.4%，含编译/运行/保存、逐阶段计时和数值核验。近思 A800 待验证。

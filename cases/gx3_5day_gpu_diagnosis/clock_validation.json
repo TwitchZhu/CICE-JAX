@@ -1,0 +1,338 @@
+{
+  "calibration_host": [
+    {
+      "ph": "X",
+      "pid": 701,
+      "tid": 3699347384,
+      "ts": 18494.206,
+      "dur": 865.551,
+      "name": "clock_calibration",
+      "args": {
+        "position": "start",
+        "repeat": "0"
+      }
+    },
+    {
+      "ph": "X",
+      "pid": 701,
+      "tid": 3699347384,
+      "ts": 19370.247,
+      "dur": 1285.91,
+      "name": "clock_calibration",
+      "args": {
+        "position": "start",
+        "repeat": "1"
+      }
+    },
+    {
+      "ph": "X",
+      "pid": 701,
+      "tid": 3699347384,
+      "ts": 20663.104,
+      "dur": 1298.094,
+      "name": "clock_calibration",
+      "args": {
+        "position": "start",
+        "repeat": "2"
+      }
+    },
+    {
+      "ph": "X",
+      "pid": 701,
+      "tid": 3699347384,
+      "ts": 5585715.136,
+      "dur": 1424.768,
+      "name": "clock_calibration",
+      "args": {
+        "position": "end",
+        "repeat": "0"
+      }
+    },
+    {
+      "ph": "X",
+      "pid": 701,
+      "tid": 3699347384,
+      "ts": 5587153.816,
+      "dur": 1315.288,
+      "name": "clock_calibration",
+      "args": {
+        "position": "end",
+        "repeat": "1"
+      }
+    },
+    {
+      "ph": "X",
+      "pid": 701,
+      "tid": 3699347384,
+      "ts": 5588479.524,
+      "dur": 1311.465,
+      "name": "clock_calibration",
+      "args": {
+        "position": "end",
+        "repeat": "2"
+      }
+    }
+  ],
+  "calibration_gpu": [
+    {
+      "ph": "X",
+      "pid": 1,
+      "tid": 13,
+      "ts": 19023.193,
+      "dur": 19.085,
+      "name": "loop_add_fusion",
+      "args": {
+        "context_id": "$$1",
+        "correlation_id": "1",
+        "hlo_module": "jit_clock_probe",
+        "hlo_op": "loop_add_fusion",
+        "name": "jit(clock_probe)/jit(main)",
+        "occupancy_min_grid_size": "76",
+        "occupancy_suggested_block_size": "768",
+        "scope_range_id": "2",
+        "tf_op": "XlaModule:",
+        "theoretical_occupancy_pct": "100"
+      }
+    },
+    {
+      "ph": "X",
+      "pid": 1,
+      "tid": 13,
+      "ts": 19490.328,
+      "dur": 22.001,
+      "name": "loop_add_fusion",
+      "args": {
+        "context_id": "$$1",
+        "correlation_id": "2",
+        "hlo_module": "jit_clock_probe",
+        "hlo_op": "loop_add_fusion",
+        "name": "jit(clock_probe)/jit(main)",
+        "occupancy_min_grid_size": "76",
+        "occupancy_suggested_block_size": "768",
+        "scope_range_id": "4",
+        "tf_op": "XlaModule:",
+        "theoretical_occupancy_pct": "100"
+      }
+    },
+    {
+      "ph": "X",
+      "pid": 1,
+      "tid": 13,
+      "ts": 20792.66,
+      "dur": 22.167,
+      "name": "loop_add_fusion",
+      "args": {
+        "context_id": "$$1",
+        "correlation_id": "3",
+        "hlo_module": "jit_clock_probe",
+        "hlo_op": "loop_add_fusion",
+        "name": "jit(clock_probe)/jit(main)",
+        "occupancy_min_grid_size": "76",
+        "occupancy_suggested_block_size": "768",
+        "scope_range_id": "6",
+        "tf_op": "XlaModule:",
+        "theoretical_occupancy_pct": "100"
+      }
+    },
+    {
+      "ph": "X",
+      "pid": 1,
+      "tid": 13,
+      "ts": 5591037.253,
+      "dur": 22.573,
+      "name": "loop_add_fusion",
+      "args": {
+        "context_id": "$$1",
+        "correlation_id": "104153",
+        "hlo_module": "jit_clock_probe",
+        "hlo_op": "loop_add_fusion",
+        "name": "jit(clock_probe)/jit(main)",
+        "occupancy_min_grid_size": "76",
+        "occupancy_suggested_block_size": "768",
+        "scope_range_id": "134437",
+        "tf_op": "XlaModule:",
+        "theoretical_occupancy_pct": "100"
+      }
+    },
+    {
+      "ph": "X",
+      "pid": 1,
+      "tid": 13,
+      "ts": 5592379.175,
+      "dur": 22.407,
+      "name": "loop_add_fusion",
+      "args": {
+        "context_id": "$$1",
+        "correlation_id": "104154",
+        "hlo_module": "jit_clock_probe",
+        "hlo_op": "loop_add_fusion",
+        "name": "jit(clock_probe)/jit(main)",
+        "occupancy_min_grid_size": "76",
+        "occupancy_suggested_block_size": "768",
+        "scope_range_id": "134439",
+        "tf_op": "XlaModule:",
+        "theoretical_occupancy_pct": "100"
+      }
+    },
+    {
+      "ph": "X",
+      "pid": 1,
+      "tid": 13,
+      "ts": 5593706.215,
+      "dur": 22.208,
+      "name": "loop_add_fusion",
+      "args": {
+        "context_id": "$$1",
+        "correlation_id": "104155",
+        "hlo_module": "jit_clock_probe",
+        "hlo_op": "loop_add_fusion",
+        "name": "jit(clock_probe)/jit(main)",
+        "occupancy_min_grid_size": "76",
+        "occupancy_suggested_block_size": "768",
+        "scope_range_id": "134441",
+        "tf_op": "XlaModule:",
+        "theoretical_occupancy_pct": "100"
+      }
+    }
+  ],
+  "affine_probe_solutions": [
+    [
+      0.9990054700942234,
+      0.000846484980603252
+    ],
+    [
+      0.9993151794137709,
+      0.0004092259036645472
+    ],
+    [
+      0.9993151794137709,
+      0.0004092259036645472
+    ],
+    [
+      0.9990054700942234,
+      0.000846484980603252
+    ]
+  ],
+  "all_constraints_feasible": false,
+  "solver_status": "The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None)",
+  "correlated_launches": 51482,
+  "probe_midpoint_violations": 32567,
+  "worst_midpoint_violations": [
+    {
+      "lead_us": 3915.1589820790105,
+      "host": {
+        "ph": "X",
+        "pid": 701,
+        "tid": 3699347384,
+        "ts": 3778107.63,
+        "dur": 20.146,
+        "name": "cuGraphLaunch (CudaGraph:524)",
+        "args": {
+          "context_id": "$$1",
+          "correlation_id": "71808",
+          "cuda_graph_id": "524",
+          "device_id": "0",
+          "scope_range_id": "92829"
+        }
+      },
+      "gpu": {
+        "ph": "X",
+        "pid": 1,
+        "tid": 13,
+        "ts": 3777249.292,
+        "dur": 1.193,
+        "name": "input_reduce_fusion_7",
+        "args": {
+          "context_id": "$$1",
+          "correlation_id": "71808",
+          "cuda_graph_id": "524",
+          "hlo_module": "jit__therm2_columns_compiled",
+          "hlo_op": "call.835",
+          "name": "jit(_therm2_columns_compiled)/jit(main)/vmap(jit(_cleanup_itd_jax))/while/body",
+          "occupancy_min_grid_size": "76",
+          "occupancy_suggested_block_size": "768",
+          "scope_range_id": "92829",
+          "tf_op": "XlaModule:",
+          "theoretical_occupancy_pct": "2.08333"
+        }
+      }
+    },
+    {
+      "lead_us": 3912.6260564168915,
+      "host": {
+        "ph": "X",
+        "pid": 701,
+        "tid": 3699347384,
+        "ts": 3741353.993,
+        "dur": 11.28,
+        "name": "loop_convert_fusion",
+        "args": {
+          "context_id": "$$1",
+          "correlation_id": "70418",
+          "device_id": "0",
+          "scope_range_id": "91034"
+        }
+      },
+      "gpu": {
+        "ph": "X",
+        "pid": 1,
+        "tid": 13,
+        "ts": 3740467.303,
+        "dur": 1.094,
+        "name": "loop_convert_fusion",
+        "args": {
+          "context_id": "$$1",
+          "correlation_id": "70418",
+          "hlo_module": "jit__therm1_compiled",
+          "hlo_op": "loop_convert_fusion.17",
+          "name": "jit(_therm1_compiled)/jit(main)/jit(_icepack_step_therm1_batch)/while/body/cond/branch_1_fun/vmap(jit(_icepack_step_therm1))/while/body/jit(picard_solver)",
+          "occupancy_min_grid_size": "76",
+          "occupancy_suggested_block_size": "768",
+          "scope_range_id": "91034",
+          "tf_op": "XlaModule:",
+          "theoretical_occupancy_pct": "1.04167"
+        }
+      }
+    },
+    {
+      "lead_us": 3908.862886962481,
+      "host": {
+        "ph": "X",
+        "pid": 701,
+        "tid": 3699347384,
+        "ts": 3749220.269,
+        "dur": 22.438,
+        "name": "cuGraphLaunch (CudaGraph:341)",
+        "args": {
+          "context_id": "$$1",
+          "correlation_id": "70770",
+          "cuda_graph_id": "341",
+          "device_id": "0",
+          "scope_range_id": "91562"
+        }
+      },
+      "gpu": {
+        "ph": "X",
+        "pid": 1,
+        "tid": 13,
+        "ts": 3748343.956,
+        "dur": 1.79,
+        "name": "loop_dynamic_slice_fusion_1",
+        "args": {
+          "context_id": "$$1",
+          "correlation_id": "70770",
+          "cuda_graph_id": "341",
+          "hlo_module": "jit__therm1_compiled",
+          "hlo_op": "call.14096",
+          "name": "jit(_therm1_compiled)/jit(main)/jit(_icepack_step_therm1_batch)/while/body/cond/branch_0_fun/vmap(jit(_icepack_step_therm1))/while/body",
+          "occupancy_min_grid_size": "76",
+          "occupancy_suggested_block_size": "768",
+          "scope_range_id": "91562",
+          "tf_op": "XlaModule:",
+          "theoretical_occupancy_pct": "100"
+        }
+      }
+    }
+  ],
+  "decision": "Reject precise GPU/CPU alignment; use correlation IDs and separate clock domains"
+}

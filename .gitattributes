@@ -5,3 +5,4 @@ cases/gx3_5day_optimization/** -text
 cases/gx3_5day_therm1/** -text
 cases/gx3_5day_radiation/** -text
 cases/gx3_5day_therm2/** -text
+cases/gx3_5day_gpu_diagnosis/** -text

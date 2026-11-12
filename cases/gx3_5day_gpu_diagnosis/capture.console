@@ -1,0 +1,191 @@
+warning: LF will be replaced by CRLF in .gitattributes.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in .gitignore.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in README.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cases/README.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cice.setup.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cice_setup.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/analysis/ice_diagnostics.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/analysis/ice_diagnostics_bgc.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/analysis/ice_history.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/analysis/ice_history_bgc.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/analysis/ice_history_drag.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/analysis/ice_history_fsd.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/analysis/ice_history_mechred.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/analysis/ice_history_pond.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/analysis/ice_history_shared.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/analysis/ice_history_snow.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/analysis/ice_step_snapshot.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/dynamics/ice_dyn_eap.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/dynamics/ice_dyn_evp.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/dynamics/ice_dyn_evp1d.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/dynamics/ice_dyn_evp_cgrid.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/dynamics/ice_dyn_shared.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/dynamics/ice_dyn_vp.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/dynamics/ice_transport_driver.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/dynamics/ice_transport_remap.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/general/ice_flux.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/general/ice_flux_bgc.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/general/ice_forcing.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/general/ice_forcing_bgc.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/general/ice_state.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/general/ice_step_mod.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/infrastructure/comm/serial/ice_boundary.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/infrastructure/ice_domain.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/infrastructure/ice_grid.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/infrastructure/ice_read_write.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/infrastructure/ice_restart_driver.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/infrastructure/ice_restoring.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/infrastructure/io/io_netcdf/ice_history_write.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/infrastructure/io/io_netcdf/ice_restart.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/drivers/standalone/cice/CICE_FinalMod.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/drivers/standalone/cice/CICE_InitMod.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/drivers/standalone/cice/CICE_JAXState.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/shared/ice_arrays_column.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/shared/ice_calendar.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/shared/ice_domain_size.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/shared/ice_fileunits.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/shared/ice_init_column.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/shared/ice_restart_column.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in configuration/README.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in configuration/cases/gx3_5day/compare_all.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in configuration/scripts/summarize_timing.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in configuration/scripts/tests/experiments.json.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/OPTIMIZATION_LOG.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in environment.yml.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_aerosol.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_age.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_algae.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_atmo.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_brine.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_firstyear.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_flux.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_fsd.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_isotope.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_itd.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_mechred.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_meltpond_lvl.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_meltpond_sealvl.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_meltpond_topo.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_mushy_physics.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_ocean.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_orbital.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_shortwave.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_shortwave_jax.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_snow.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_therm_bl99.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_therm_itd.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_therm_mushy.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_therm_shared.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_therm_vertical.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_wavefracspec.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_zbgc.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_zbgc_shared.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in test/check_jax_gpu.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in test/test_calchk.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in test/test_case_setup.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in test/test_forcing_cache.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in test/test_forcing_upload.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in test/test_gridavgchk.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in test/test_halochk.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in test/test_runtime_diags.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in test/test_therm1_packing.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in test/test_therm2_rebin_guard.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in test/test_timing_report.py.
+The file will have its original line endings in your working directory
+Running run; log: /mnt/e/Code/CICE-JAX/cases/gx3_5day_gpu_diagnosis/run/cice.runlog.20261112-164208-627033
+2026-11-12 16:43:50.451353: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+2026-11-12 16:43:56.041166: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+Completed run
+Diagnostic capture complete
