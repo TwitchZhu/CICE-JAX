@@ -53,6 +53,8 @@ Activate the CUDA Python environment first. The JAX case runs one full grid on o
 
 ## Repository contents
 
+The [optimization log](docs/OPTIMIZATION_LOG.md) records retained and rejected changes, matched benchmark results, validation limits, and the next optimization target. Detailed local experiment evidence remains under `cases/`, outside Git.
+
 The repository keeps source code, configuration, and validation/comparison utilities:
 
 - `cicecore/`: JAX model state, drivers, dynamics, infrastructure, and diagnostics.

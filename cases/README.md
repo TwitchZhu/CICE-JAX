@@ -1,0 +1,35 @@
+# Case 索引
+
+统一追踪入口：[优化追踪记录](../docs/OPTIMIZATION_LOG.md)。按 OPT-001、OPT-002、OPT-003 记录改动、收益、放弃方案、启用参数和近思验证状态；后续轮次继续追加。
+
+三轮优化的代码、报告、文本日志、计时/GPU 数据及核验记录已分别纳入本地 Git，提交号见追踪记录。NetCDF、输入快照、缓存及压缩归档仍在本地；下方原五天和九十天等历史目录也仍为本地资料，克隆仓库后需另行取得。后续每轮完成并验证后提交一次，不自动推送 GitHub。
+
+## 当前看哪些结果
+
+- **最新 radiation 五天优化**：[gx3_5day_radiation](gx3_5day_radiation/README.md)。两组均启用 therm1 优化，radiation 分批带来稳定循环约 8.1% 的新增缩短；含逐步计时、GPU 和数值核验。近思 A800 待验证。
+- **第二轮 therm1 五天优化**：[gx3_5day_therm1](gx3_5day_therm1/README.md)。两组交替复测，稳定循环缩短约 9.4%，含编译/运行/保存、逐阶段计时和数值核验。近思 A800 待验证。
+- **第一轮保存优化结果**：[gx3_5day_optimization/final](gx3_5day_optimization/final/optimization_report.md)。120 步，2005-01-01 至 2005-01-06，含总报告、正式输出与逐步统计。
+- **第一轮保存优化的基线**：[gx3_5day_optimization/baseline](gx3_5day_optimization/baseline/README.md)。用于与同轮 final 比较，是保存的历史结果。
+- **第一轮完整物理阶段计时**：[gx3_5day_optimization/diagnostics](gx3_5day_optimization/diagnostics/README.md)。120 步全阶段同步诊断，用于定位热点。
+- **原五天 GNU / Intel / JAX 对照**：[gx3_5day](gx3_5day/README.md)。原有文件全部保留。
+- **九十天 GNU / Intel / JAX 结果**：`gx3_90day/`，2008 年实验；原有三端结果全部保留。
+
+最新目录说明见 [gx3_5day_radiation/README.md](gx3_5day_radiation/README.md)，上一轮见 [gx3_5day_therm1/README.md](gx3_5day_therm1/README.md)，第一轮见 [gx3_5day_optimization/README.md](gx3_5day_optimization/README.md)。后续实验新建 case，避免覆盖这些已核验结果。
+
+## 历史配置与诊断
+
+下面的目录保留原位，其设置和用途与本轮完整五天实验不同；部分历史输出此前已清理，以现存文件及各目录说明为准。
+
+- `gx3_5day_centos7/`：CentOS 7 / 旧版 JAX 的环境兼容验证，属于历史环境实验。
+- `gx3_1step/`：历史多步数值诊断；名称虽含 1step，目录说明中的当前配置为五步，并使用简化物理设置。
+- `gx3_compare/`：24 步、一天的数值对照配置。
+- `gx3_diagnose/`：单步 remap 与同步诊断配置。
+- `gx3_loop_smoke/`：两步 upwind 时间循环冒烟测试。
+- `gx3_remap_2step/`：两步 remap 检查。
+- `gx3_test/`：早期 gx3 配置参考。
+
+## 2026-11-12 清理记录
+
+本轮新增的六个 `gx3_5day_opt_*` 目录已收拢到 `gx3_5day_optimization/`。三个正式结果直接保留，三次中间试验及一次性脚本压缩归档，多余中间状态快照已清理。正式 NetCDF、原始日志、GPU 采样和计时数据经过文件哈希检查，内容保持一致。
+
+源码目录 `configuration/scripts/summarize_timing.py` 是保留的通用报告导出工具。目录整理没有重新运行模型，也没有修改物理代码。
