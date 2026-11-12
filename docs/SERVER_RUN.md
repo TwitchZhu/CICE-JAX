@@ -141,6 +141,19 @@ sbatch configuration/scripts/machines/submit_jinsi.sh cases/gx3_5day_therm1_pack
 
 阶段诊断可以追加 `--detailed-timing`。比较预热后的完整循环、therm1 分项和全部输出变量；单独记录首次编译与缓存加载。A800 的最佳批次大小及加速比需要实测，本地结果尚不能确定集群默认参数。
 
+Delta-Eddington radiation 的有冰类别分批使用 `--radiation-batch-size 16384`，默认 `0` 使用原全域算法。正数指定每批的“格点—类别”组合数；含冰批次保留完整光学计算及极夜下的雪、融池更新，无冰批次使用原有无冰输出，最后恢复类别顺序。超过一批会继续处理，尾批填充不会回写。此选项仅作用于 `dEdd` 系列分支，并沿用现有 radiation CUDA command buffer 兼容设置。
+
+评估 radiation 的新增收益时，两组均启用同样的 therm1 参数。在 **CICE-JAX 源码根目录**创建新的五天 case 后提交：
+
+```bash
+python cice.setup --case cases/gx3_5day_rad_base --preset gx3_5day --inputdata ../CICE/input
+python cice.setup --case cases/gx3_5day_rad_packed --preset gx3_5day --inputdata ../CICE/input
+sbatch configuration/scripts/machines/submit_jinsi.sh cases/gx3_5day_rad_base --therm1-batch-size 4096
+sbatch configuration/scripts/machines/submit_jinsi.sh cases/gx3_5day_rad_packed --therm1-batch-size 4096 --radiation-batch-size 16384
+```
+
+两个批次参数都由新版 `cice.setup` 生成的 `run.py` 接收。A800 上仍需使用相同资源和输入做数值、预热完整循环及阶段对照；批大小保持显式设置。
+
 入口保留当前经过五天试验的优化设置：x64、Picard 分块收敛、therm2/ridge 批量 JIT 等。短波计算继续沿用源码中局部关闭 CUDA command buffer 的兼容设置。只有遇到 command buffer 兼容问题时，再尝试全局关闭选项：
 
 ```bash

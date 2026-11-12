@@ -69,6 +69,7 @@ class CaseSetupTest(unittest.TestCase):
         self.assertIn("--profile", help_result.stdout)
         self.assertIn("--detailed-timing", help_result.stdout)
         self.assertIn("--therm1-batch-size", help_result.stdout)
+        self.assertIn("--radiation-batch-size", help_result.stdout)
         self.assertFalse(list(case.glob("cice.runlog.*")))
 
     def test_existing_case_is_not_modified(self):

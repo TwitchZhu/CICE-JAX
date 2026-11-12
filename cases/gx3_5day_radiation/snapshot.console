@@ -1,0 +1,7 @@
+Warmup 0 7.85259490799217
+Warmup 16384 252.87676951600588
+CHECK {'scenario': 'step20', 'fields': 25, 'differences': []}
+CHECK {'scenario': 'no_ice', 'fields': 25, 'differences': []}
+CHECK {'scenario': 'night', 'fields': 25, 'differences': []}
+CHECK {'scenario': 'dense_ice', 'fields': 25, 'differences': []}
+Paired median {0: 0.05431362849776633, 16384: 0.02573394650244154}

@@ -1,0 +1,15 @@
+{
+  "log": "/mnt/e/Code/CICE-JAX/cases/gx3_5day_radiation/baseline/cice.runlog.20261112-132513-914679",
+  "total": "TIMING_TOTAL completed=true compilation_measured=true wall_seconds=169.310922 compile_seconds=51.455639 run_seconds=43.967630 output_seconds=65.507777 initialization_seconds=8.334761 profiler_control_seconds=0.000000 finalize_seconds=0.045060 other_seconds=0.000055",
+  "steps": 120,
+  "stage_calls": 2075,
+  "definitions": [
+    "compile includes JAX tracing, lowering, backend compilation/cache loading; merged phase intervals are intersected with each measured stage",
+    "execution excludes measured compilation, output and profiler control; includes dispatch/waits and is not pure GPU kernel time",
+    "nested stages overlap parents; do not sum stage_summary rows",
+    "step interval spans its first to last measured root stage, including consumed forcing; logged_wall_seconds also includes remaining driver overhead",
+    "default detailed physics coverage is steps 1-7; --detailed-timing measures every step with additional synchronization",
+    "step GPU averages are coarse device-wide samples with the device's own averaging period; they do not resolve individual kernels",
+    "initial output is included in TIMING_TOTAL and may have no timestep stage record"
+  ]
+}

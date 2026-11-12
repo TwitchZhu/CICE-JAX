@@ -941,6 +941,8 @@ def _icepack_step_radiation_jax(aice, vice, vsno, Tsfc, alvl,
                         jnp.zeros(nilyr, dtype=aice.dtype),
                         jnp.zeros(nilyr + 1, dtype=aice.dtype),
                         zero, zero, dhsn, zbio_empty))
+    if options.get("radiation_skip_ice", False):
+        return outputs_empty
 
     def with_ice(_):
         hin = vice / aice

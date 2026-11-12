@@ -48,6 +48,7 @@ DEBUG_REPLAY_ATMO_MATH = False
 PROFILE_PICARD_STEPS = None
 PICARD_BATCH_STOP = False
 THERM1_ACTIVE_CAPACITY = 0
+RADIATION_BATCH_SIZE = 0
 THERM2_BATCH_JIT = False
 RIDGE_BATCH_JIT = False
 RIDGE_BATCH_STOP = False
@@ -1560,7 +1561,7 @@ def step_radiation(pytree, static):
         "ice_domain_size", "icepack_parameters", "icepack_tracers"))
     calendar = static["ice_calendar"]
     column_updates, flux_updates = _step_radiation_compiled(
-        pytree, config, calendar["dt"], calendar["yday"], calendar["msec"])
+        pytree, config, calendar["dt"], calendar["yday"], calendar["msec"], RADIATION_BATCH_SIZE)
     state = dict(pytree["state"])
     state["ice_arrays_column"] = {**state["ice_arrays_column"], **column_updates}
     state["ice_flux"] = {**state["ice_flux"], **flux_updates}
@@ -1570,9 +1571,9 @@ def step_radiation(pytree, static):
 
 
 # This executable still triggers CUDA graph replay faults on the WSL driver.
-@partial(jax.jit, static_argnames=("config",),
+@partial(jax.jit, static_argnames=("config", "batch_size"),
          compiler_options={"xla_gpu_enable_command_buffer": ""})
-def _step_radiation_compiled(pytree, config, dt, yday, msec):
+def _step_radiation_compiled(pytree, config, dt, yday, msec, batch_size=0):
     # Include input packing and masked writeback in the cached batched executable.
     static = {name: dict(values) for name, values in config}
     static["ice_calendar"] = {"dt": dt, "yday": yday, "msec": msec}
@@ -1712,9 +1713,35 @@ def _step_radiation_compiled(pytree, config, dt, yday, msec):
             )
             flattened = tuple(value.reshape((nx * ny * ncat,) + value.shape[3:])
                               for value in inputs)
-            outputs = jax.vmap(lambda *args: icepack_step_radiation_jax(
+            advance = jax.vmap(lambda *args: icepack_step_radiation_jax(
                 *args, column["swgrid"], column["igrid"],
-                data, options_dEdd, params))(*flattened)
+                data, options_dEdd, params))
+            size = nx * ny * ncat
+            if 0 < batch_size < size:
+                present_flat = present.reshape(-1)
+                count = jnp.sum(present_flat, dtype=jnp.int32)
+                groups = (size + batch_size - 1) // batch_size
+                # Ice categories keep all snow/pond and polar-night updates.
+                # Fully ice-free batches bypass only the existing with-ice branch.
+                order = jnp.argsort(~present_flat, stable=True)
+                indices = jnp.pad(order, (0, groups * batch_size - size))
+                packed = tuple(value[indices].reshape((groups, batch_size) + value.shape[1:])
+                               for value in flattened)
+                empty_options = dict(options_dEdd, radiation_skip_ice=True)
+                empty = jax.vmap(lambda *args: icepack_step_radiation_jax(
+                    *args, column["swgrid"], column["igrid"], data, empty_options, params))
+                outputs = jax.lax.map(
+                    lambda item: jax.lax.cond(
+                        item[0] * batch_size < count,
+                        lambda values: advance(*values), lambda values: empty(*values), item[1]),
+                    (jnp.arange(groups), packed))
+                targets = jnp.where(jnp.arange(groups * batch_size) < size, indices, size)
+                outputs = tuple(
+                    jnp.zeros((size,) + value.shape[2:], dtype=value.dtype).at[targets].set(
+                        value.reshape((groups * batch_size,) + value.shape[2:]), mode="drop")
+                    for value in outputs)
+            else:
+                outputs = advance(*flattened)
             shaped = tuple(value.reshape((nx, ny, ncat) + value.shape[1:])
                            for value in outputs)
             for name, value in zip(
