@@ -1,0 +1,24 @@
+{
+  "baseline": {
+    "compile_seconds": 58.873068,
+    "run_seconds": 42.410983333333334,
+    "output_seconds": 75.44542200000001,
+    "wall_seconds": 186.52185633333335,
+    "stable_mean_ms": 249.70549372197854,
+    "gpu_mean_percent": 69.89688123920408
+  },
+  "candidate": {
+    "compile_seconds": 71.898071,
+    "run_seconds": 41.17081966666667,
+    "output_seconds": 76.15981066666666,
+    "wall_seconds": 199.29273600000002,
+    "stable_mean_ms": 244.44323597232554,
+    "gpu_mean_percent": 64.66235632183908
+  },
+  "pair_reduction_percent": {
+    "warm1": -0.09690860562889814,
+    "warm2": 2.7789659953230905,
+    "warm3": 3.772756632026053
+  },
+  "note": "Three ordinary pairs, final pair reversed. Detailed and initial runs excluded. Each run contributes equally."
+}

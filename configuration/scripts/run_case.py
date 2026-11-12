@@ -17,6 +17,8 @@ parser.add_argument("--therm1-batch-size", type=int, default=0,
                     help="Experimental active-cell therm1 batches; 0 uses the full-grid solver.")
 parser.add_argument("--radiation-batch-size", type=int, default=0,
                     help="Experimental active-category radiation batches; 0 uses the full-grid solver.")
+parser.add_argument("--therm2-rebin-guard", action="store_true",
+                    help="Skip therm2 rebin transfers when no column needs that transfer.")
 parser.add_argument("--disable-cuda-command-buffer", action="store_true",
                     help="Compatibility fallback; disable CUDA command buffers globally.")
 args = parser.parse_args()
@@ -83,6 +85,7 @@ ice_step_mod.PICARD_BATCH_STOP = PICARD_BATCH_STOP
 ice_step_mod.THERM1_ACTIVE_CAPACITY = args.therm1_batch_size
 ice_step_mod.RADIATION_BATCH_SIZE = args.radiation_batch_size
 ice_step_mod.THERM2_BATCH_JIT = THERM2_BATCH_JIT
+ice_step_mod.THERM2_REBIN_GUARD = args.therm2_rebin_guard
 ice_step_mod.RIDGE_BATCH_JIT = RIDGE_BATCH_JIT
 ice_step_mod.RIDGE_BATCH_STOP = RIDGE_BATCH_STOP
 icepack_itd.CLEANUP_CATEGORY_UNROLL = CLEANUP_CATEGORY_UNROLL
@@ -109,6 +112,7 @@ with log_path.open("w", encoding="utf-8") as log:
             print("Cleanup category loop unroll:", CLEANUP_CATEGORY_UNROLL)
             print("Rebin static tracer recovery:", REBIN_STATIC_TRACERS)
             print("Therm2 whole-column batch JIT:", THERM2_BATCH_JIT)
+            print("Therm2 rebin batch guard:", ice_step_mod.THERM2_REBIN_GUARD)
             print("Ridge whole-column batch JIT:", RIDGE_BATCH_JIT)
             print("Ridge batch convergence guard:", RIDGE_BATCH_JIT and RIDGE_BATCH_STOP)
             print("CUDA command buffer disabled by runner:", DISABLE_CUDA_COMMAND_BUFFER)

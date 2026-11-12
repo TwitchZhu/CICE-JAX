@@ -1,0 +1,13 @@
+{
+  "completed_runs": 9,
+  "steps_each": 120,
+  "saved_variables_each": 241,
+  "all_output_file_hashes_identical": true,
+  "stable_window_compilation_and_output_zero": true,
+  "formal_runs_source_matches_final_model": true,
+  "snapshot_scenarios": 5,
+  "arrays_each": 55,
+  "regression_tests": 25,
+  "full_model_gradients_tested": false,
+  "jinsi_tested": false
+}

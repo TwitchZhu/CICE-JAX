@@ -1,0 +1,8 @@
+Warmup 0 4.11246309800481
+Warmup 1 28.124010336003266
+CHECK {'scenario': 'step20', 'leaves': 55, 'differences': []}
+CHECK {'scenario': 'no_ice', 'leaves': 55, 'differences': []}
+CHECK {'scenario': 'open_water_freezing', 'leaves': 55, 'differences': []}
+CHECK {'scenario': 'dense_ice', 'leaves': 55, 'differences': []}
+CHECK {'scenario': 'category_crossings', 'leaves': 55, 'differences': []}
+MEDIANS 35.17350250331219 19.629335489298683

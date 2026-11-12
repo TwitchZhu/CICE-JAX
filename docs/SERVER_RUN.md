@@ -154,6 +154,10 @@ sbatch configuration/scripts/machines/submit_jinsi.sh cases/gx3_5day_rad_packed 
 
 两个批次参数都由新版 `cice.setup` 生成的 `run.py` 接收。A800 上仍需使用相同资源和输入做数值、预热完整循环及阶段对照；批大小保持显式设置。
 
+therm2 的类别转移批次检查使用 `--therm2-rebin-guard`，默认关闭。每个 rebin 扫描位置先对整批列判断是否需要转移；全部无需转移时跳过该位置的重分配，有转移时保留原来的逐列掩码、正向/反向顺序及物理计算。新冰生成和 cleanup 的其余工作保持原有流程。此选项需要新版创建的 `run.py`，并作用于整列批量 JIT 路径。
+
+在近思对照时，两组使用相同的 `--therm1-batch-size 4096 --radiation-batch-size 16384`，候选组额外传入 `--therm2-rebin-guard`；可放在 `submit_jinsi.sh` 的 case 路径之后。该检查在单 GPU 的命名 `vmap` 轴上进行归约，不涉及 MPI 通信。近思收益需实测。
+
 入口保留当前经过五天试验的优化设置：x64、Picard 分块收敛、therm2/ridge 批量 JIT 等。短波计算继续沿用源码中局部关闭 CUDA command buffer 的兼容设置。只有遇到 command buffer 兼容问题时，再尝试全局关闭选项：
 
 ```bash

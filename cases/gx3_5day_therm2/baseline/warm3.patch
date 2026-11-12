@@ -1,0 +1,167 @@
+diff --git a/.gitattributes b/.gitattributes
+index 6f6d43b..26677f5 100644
+--- a/.gitattributes
++++ b/.gitattributes
+@@ -4,3 +4,4 @@ configuration/scripts/machines/*.sh text eol=lf
+ cases/gx3_5day_optimization/** -text
+ cases/gx3_5day_therm1/** -text
+ cases/gx3_5day_radiation/** -text
++cases/gx3_5day_therm2/** -text
+diff --git a/cicecore/cicedyn/general/ice_step_mod.py b/cicecore/cicedyn/general/ice_step_mod.py
+index 8f69c59..6f87298 100644
+--- a/cicecore/cicedyn/general/ice_step_mod.py
++++ b/cicecore/cicedyn/general/ice_step_mod.py
+@@ -50,6 +50,7 @@ PICARD_BATCH_STOP = False
+ THERM1_ACTIVE_CAPACITY = 0
+ RADIATION_BATCH_SIZE = 0
+ THERM2_BATCH_JIT = False
++THERM2_REBIN_GUARD = False
+ RIDGE_BATCH_JIT = False
+ RIDGE_BATCH_STOP = False
+ 
+@@ -900,6 +901,8 @@ def step_therm2(pytree, static, timing=None):
+         "cleanup_category_unroll": icepack_itd.CLEANUP_CATEGORY_UNROLL,
+         "rebin_static_tracers": icepack_itd.REBIN_STATIC_TRACERS,
+     })
++    if THERM2_REBIN_GUARD and THERM2_BATCH_JIT:
++        options["therm2_rebin_guard"] = True
+     parameters = dict(pytree["parameters"]["icepack_parameters"])
+     parameters["Tmin"] = pytree["parameters"]["icepack_therm_shared"]["Tmin"]
+     field_names = (
+@@ -973,11 +976,14 @@ def step_therm2(pytree, static, timing=None):
+ def _therm2_columns_compiled(fields, dt, hin_max, parameters, config, fsd_inputs):
+     """Compile the full batched therm2 sequence, including interstage work."""
+     layout, flags, options = (dict(values) for values in config)
++    axis_name = "therm2_cells" if options.get("therm2_rebin_guard", False) else None
++    if axis_name is not None:
++        options["rebin_axis_name"] = axis_name
+     floe_rad_c, floe_binwidth, floe_area_c, iweld, zbgc_init_frac = fsd_inputs
+     return jax.vmap(lambda cell: icepack_step_therm2(
+         dt, hin_max, cell, layout, flags, options, parameters,
+         flags.get("bio_index", ()), floe_rad_c, floe_binwidth,
+-        floe_area_c, iweld, zbgc_init_frac))(fields)
++        floe_area_c, iweld, zbgc_init_frac), axis_name=axis_name)(fields)
+ 
+ 
+ @partial(jax.jit, static_argnames=("bounds", "counts", "internal_waves", "field_names"))
+diff --git a/configuration/scripts/run_case.py b/configuration/scripts/run_case.py
+index 2373631..cfa828a 100644
+--- a/configuration/scripts/run_case.py
++++ b/configuration/scripts/run_case.py
+@@ -17,6 +17,8 @@ parser.add_argument("--therm1-batch-size", type=int, default=0,
+                     help="Experimental active-cell therm1 batches; 0 uses the full-grid solver.")
+ parser.add_argument("--radiation-batch-size", type=int, default=0,
+                     help="Experimental active-category radiation batches; 0 uses the full-grid solver.")
++parser.add_argument("--therm2-rebin-guard", action="store_true",
++                    help="Skip therm2 rebin transfers when no column needs that transfer.")
+ parser.add_argument("--disable-cuda-command-buffer", action="store_true",
+                     help="Compatibility fallback; disable CUDA command buffers globally.")
+ args = parser.parse_args()
+@@ -83,6 +85,7 @@ ice_step_mod.PICARD_BATCH_STOP = PICARD_BATCH_STOP
+ ice_step_mod.THERM1_ACTIVE_CAPACITY = args.therm1_batch_size
+ ice_step_mod.RADIATION_BATCH_SIZE = args.radiation_batch_size
+ ice_step_mod.THERM2_BATCH_JIT = THERM2_BATCH_JIT
++ice_step_mod.THERM2_REBIN_GUARD = args.therm2_rebin_guard
+ ice_step_mod.RIDGE_BATCH_JIT = RIDGE_BATCH_JIT
+ ice_step_mod.RIDGE_BATCH_STOP = RIDGE_BATCH_STOP
+ icepack_itd.CLEANUP_CATEGORY_UNROLL = CLEANUP_CATEGORY_UNROLL
+@@ -109,6 +112,7 @@ with log_path.open("w", encoding="utf-8") as log:
+             print("Cleanup category loop unroll:", CLEANUP_CATEGORY_UNROLL)
+             print("Rebin static tracer recovery:", REBIN_STATIC_TRACERS)
+             print("Therm2 whole-column batch JIT:", THERM2_BATCH_JIT)
++            print("Therm2 rebin batch guard:", ice_step_mod.THERM2_REBIN_GUARD)
+             print("Ridge whole-column batch JIT:", RIDGE_BATCH_JIT)
+             print("Ridge batch convergence guard:", RIDGE_BATCH_JIT and RIDGE_BATCH_STOP)
+             print("CUDA command buffer disabled by runner:", DISABLE_CUDA_COMMAND_BUFFER)
+diff --git a/docs/SERVER_RUN.md b/docs/SERVER_RUN.md
+index e9c5025..629aff0 100644
+--- a/docs/SERVER_RUN.md
++++ b/docs/SERVER_RUN.md
+@@ -154,6 +154,10 @@ sbatch configuration/scripts/machines/submit_jinsi.sh cases/gx3_5day_rad_packed
+ 
+ 两个批次参数都由新版 `cice.setup` 生成的 `run.py` 接收。A800 上仍需使用相同资源和输入做数值、预热完整循环及阶段对照；批大小保持显式设置。
+ 
++therm2 的类别转移批次检查使用 `--therm2-rebin-guard`，默认关闭。每个 rebin 扫描位置先对整批列判断是否需要转移；全部无需转移时跳过该位置的重分配，有转移时保留原来的逐列掩码、正向/反向顺序及物理计算。新冰生成和 cleanup 的其余工作保持原有流程。此选项需要新版创建的 `run.py`，并作用于整列批量 JIT 路径。
++
++在近思对照时，两组使用相同的 `--therm1-batch-size 4096 --radiation-batch-size 16384`，候选组额外传入 `--therm2-rebin-guard`；可放在 `submit_jinsi.sh` 的 case 路径之后。该检查在单 GPU 的命名 `vmap` 轴上进行归约，不涉及 MPI 通信。近思收益需实测。
++
+ 入口保留当前经过五天试验的优化设置：x64、Picard 分块收敛、therm2/ridge 批量 JIT 等。短波计算继续沿用源码中局部关闭 CUDA command buffer 的兼容设置。只有遇到 command buffer 兼容问题时，再尝试全局关闭选项：
+ 
+ ```bash
+diff --git a/icepack/columnphysics/icepack_itd.py b/icepack/columnphysics/icepack_itd.py
+index 53be765..e69f994 100644
+--- a/icepack/columnphysics/icepack_itd.py
++++ b/icepack/columnphysics/icepack_itd.py
+@@ -596,7 +596,8 @@ def shift_ice_jax(aicen, trcrn, vicen, vsnon, hicen,
+ 
+ 
+ def rebin_jax(aicen, trcrn, vicen, vsnon, hin_max, Tf,
+-               layout, flags, options, parameters, static_tracers=False):
++               layout, flags, options, parameters, static_tracers=False,
++               axis_name=None):
+     """Move whole categories whose mean thickness crosses their bounds."""
+     ncat = aicen.shape[0]
+     puny = parameters["puny"]
+@@ -632,7 +633,15 @@ def rebin_jax(aicen, trcrn, vicen, vsnon, hin_max, Tf,
+                 layout, flags, options, parameters, static_tracers=static_tracers)
+             return aicen, trcrn, vicen, vsnon, hicen, failed | error
+ 
+-        return lax.cond(shifting, shift, lambda current: current, state)
++        def shift_selected(current):
++            return lax.cond(shifting, shift, lambda value: value, current)
++
++        if axis_name is not None:
++            # A scalar predicate survives vmap: skip a sweep position only
++            # when no column transfers ice, retaining the original order.
++            any_shifting = lax.pmax(shifting.astype(jnp.int32), axis_name) > 0
++            return lax.cond(any_shifting, shift_selected, lambda current: current, state)
++        return shift_selected(state)
+ 
+     # Transfers change the next donor. Preserve the forward and reverse sweeps.
+     state = (aicen, trcrn, vicen, vsnon, hicen, jnp.asarray(False))
+@@ -669,19 +678,20 @@ def cleanup_itd_jax(dt, hin_max, aicen, trcrn, vicen, vsnon,
+         tuple((name, options[name]) for name in option_names if name in options),
+         parameters, tuple(bio_index), limit_aice, dorebin,
+         min(options.get("cleanup_category_unroll", CLEANUP_CATEGORY_UNROLL), aicen.shape[0]),
+-        options.get("rebin_static_tracers", REBIN_STATIC_TRACERS))
++        options.get("rebin_static_tracers", REBIN_STATIC_TRACERS),
++        options.get("rebin_axis_name"))
+     return result if diagnose else result[:-1]
+ 
+ 
+ @partial(jax.jit, static_argnames=(
+     "layout", "flags", "options", "bio_index", "limit_aice", "dorebin",
+-    "category_unroll", "static_tracers"))
++    "category_unroll", "static_tracers", "rebin_axis_name"))
+ def _cleanup_itd_jax(dt, hin_max, aicen, trcrn, vicen, vsnon,
+                      aice0, aice, first_ice, fpond, fresh, fsalt,
+                      fhocn, faero_ocn, fiso_ocn, flux_bio, Tf,
+                      layout, flags, options, parameters,
+                      bio_index=(), limit_aice=True, dorebin=True,
+-                     category_unroll=1, static_tracers=False):
++                     category_unroll=1, static_tracers=False, rebin_axis_name=None):
+     """Rebin and remove residual categories, returning conserved fluxes."""
+     layout = dict(layout)
+     flags = dict(flags)
+@@ -701,7 +711,8 @@ def _cleanup_itd_jax(dt, hin_max, aicen, trcrn, vicen, vsnon,
+             aicen, trcrn, vicen, vsnon, _ = state
+             aicen, trcrn, vicen, vsnon, error = rebin_jax(
+                 aicen, trcrn, vicen, vsnon, hin_max, Tf,
+-                layout, flags, options, parameters, static_tracers=static_tracers)
++                layout, flags, options, parameters, static_tracers=static_tracers,
++                axis_name=rebin_axis_name)
+             return aicen, trcrn, vicen, vsnon, error
+         aicen, trcrn, vicen, vsnon, rebin_failed = lax.cond(
+             aice > puny, do_rebin, lambda state: state,
+diff --git a/test/test_case_setup.py b/test/test_case_setup.py
+index d71da63..de352bb 100644
+--- a/test/test_case_setup.py
++++ b/test/test_case_setup.py
+@@ -70,6 +70,7 @@ class CaseSetupTest(unittest.TestCase):
+         self.assertIn("--detailed-timing", help_result.stdout)
+         self.assertIn("--therm1-batch-size", help_result.stdout)
+         self.assertIn("--radiation-batch-size", help_result.stdout)
++        self.assertIn("--therm2-rebin-guard", help_result.stdout)
+         self.assertFalse(list(case.glob("cice.runlog.*")))
+ 
+     def test_existing_case_is_not_modified(self):

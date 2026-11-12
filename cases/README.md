@@ -1,11 +1,12 @@
 # Case 索引
 
-统一追踪入口：[优化追踪记录](../docs/OPTIMIZATION_LOG.md)。按 OPT-001、OPT-002、OPT-003 记录改动、收益、放弃方案、启用参数和近思验证状态；后续轮次继续追加。
+统一追踪入口：[优化追踪记录](../docs/OPTIMIZATION_LOG.md)。按 OPT-001 至 OPT-004 记录改动、收益、放弃方案、启用参数和近思验证状态；后续轮次继续追加。
 
-三轮优化的代码、报告、文本日志、计时/GPU 数据及核验记录已分别纳入本地 Git，提交号见追踪记录。NetCDF、输入快照、缓存及压缩归档仍在本地；下方原五天和九十天等历史目录也仍为本地资料，克隆仓库后需另行取得。后续每轮完成并验证后提交一次，不自动推送 GitHub。
+各轮优化的代码、报告、文本日志、计时/GPU 数据及核验记录随本地 Git 提交保存。NetCDF、输入快照、缓存及压缩归档仍在本地；下方原五天和九十天等历史目录也仍为本地资料，克隆仓库后需另行取得。后续每轮完成并验证后提交一次，不自动推送 GitHub。
 
 ## 当前看哪些结果
 
+- **最新 therm2 五天优化**：[gx3_5day_therm2](gx3_5day_therm2/README.md)。三组普通对照完整循环平均缩短约 2.1%，详细诊断 therm2 缩短约 36.7%；短作业平均总时间增加，保留为默认关闭的实验选项。含九次五天运行、同输入核验及源码校验记录，近思 A800 待验证。
 - **最新 radiation 五天优化**：[gx3_5day_radiation](gx3_5day_radiation/README.md)。两组均启用 therm1 优化，radiation 分批带来稳定循环约 8.1% 的新增缩短；含逐步计时、GPU 和数值核验。近思 A800 待验证。
 - **第二轮 therm1 五天优化**：[gx3_5day_therm1](gx3_5day_therm1/README.md)。两组交替复测，稳定循环缩短约 9.4%，含编译/运行/保存、逐阶段计时和数值核验。近思 A800 待验证。
 - **第一轮保存优化结果**：[gx3_5day_optimization/final](gx3_5day_optimization/final/optimization_report.md)。120 步，2005-01-01 至 2005-01-06，含总报告、正式输出与逐步统计。
@@ -14,7 +15,7 @@
 - **原五天 GNU / Intel / JAX 对照**：[gx3_5day](gx3_5day/README.md)。原有文件全部保留。
 - **九十天 GNU / Intel / JAX 结果**：`gx3_90day/`，2008 年实验；原有三端结果全部保留。
 
-最新目录说明见 [gx3_5day_radiation/README.md](gx3_5day_radiation/README.md)，上一轮见 [gx3_5day_therm1/README.md](gx3_5day_therm1/README.md)，第一轮见 [gx3_5day_optimization/README.md](gx3_5day_optimization/README.md)。后续实验新建 case，避免覆盖这些已核验结果。
+最新目录说明见 [gx3_5day_therm2/README.md](gx3_5day_therm2/README.md)，上一轮见 [gx3_5day_radiation/README.md](gx3_5day_radiation/README.md)，上一轮见 [gx3_5day_therm1/README.md](gx3_5day_therm1/README.md)，第一轮见 [gx3_5day_optimization/README.md](gx3_5day_optimization/README.md)。后续实验新建 case，避免覆盖这些已核验结果。
 
 ## 历史配置与诊断
 

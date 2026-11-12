@@ -1,0 +1,13 @@
+START baseline warm1
+PASS baseline warm1 all NetCDF variables match
+START candidate warm1
+PASS candidate warm1 all NetCDF variables match
+START baseline warm2
+PASS baseline warm2 all NetCDF variables match
+START candidate warm2
+PASS candidate warm2 all NetCDF variables match
+START baseline detailed
+PASS baseline detailed all NetCDF variables match
+START candidate detailed
+PASS candidate detailed all NetCDF variables match
+DONE

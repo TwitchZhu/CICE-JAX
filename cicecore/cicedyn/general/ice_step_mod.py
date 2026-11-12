@@ -50,6 +50,7 @@ PICARD_BATCH_STOP = False
 THERM1_ACTIVE_CAPACITY = 0
 RADIATION_BATCH_SIZE = 0
 THERM2_BATCH_JIT = False
+THERM2_REBIN_GUARD = False
 RIDGE_BATCH_JIT = False
 RIDGE_BATCH_STOP = False
 
@@ -900,6 +901,8 @@ def step_therm2(pytree, static, timing=None):
         "cleanup_category_unroll": icepack_itd.CLEANUP_CATEGORY_UNROLL,
         "rebin_static_tracers": icepack_itd.REBIN_STATIC_TRACERS,
     })
+    if THERM2_REBIN_GUARD and THERM2_BATCH_JIT:
+        options["therm2_rebin_guard"] = True
     parameters = dict(pytree["parameters"]["icepack_parameters"])
     parameters["Tmin"] = pytree["parameters"]["icepack_therm_shared"]["Tmin"]
     field_names = (
@@ -973,11 +976,14 @@ def step_therm2(pytree, static, timing=None):
 def _therm2_columns_compiled(fields, dt, hin_max, parameters, config, fsd_inputs):
     """Compile the full batched therm2 sequence, including interstage work."""
     layout, flags, options = (dict(values) for values in config)
+    axis_name = "therm2_cells" if options.get("therm2_rebin_guard", False) else None
+    if axis_name is not None:
+        options["rebin_axis_name"] = axis_name
     floe_rad_c, floe_binwidth, floe_area_c, iweld, zbgc_init_frac = fsd_inputs
     return jax.vmap(lambda cell: icepack_step_therm2(
         dt, hin_max, cell, layout, flags, options, parameters,
         flags.get("bio_index", ()), floe_rad_c, floe_binwidth,
-        floe_area_c, iweld, zbgc_init_frac))(fields)
+        floe_area_c, iweld, zbgc_init_frac), axis_name=axis_name)(fields)
 
 
 @partial(jax.jit, static_argnames=("bounds", "counts", "internal_waves", "field_names"))

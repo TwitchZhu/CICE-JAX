@@ -596,7 +596,8 @@ def shift_ice_jax(aicen, trcrn, vicen, vsnon, hicen,
 
 
 def rebin_jax(aicen, trcrn, vicen, vsnon, hin_max, Tf,
-               layout, flags, options, parameters, static_tracers=False):
+               layout, flags, options, parameters, static_tracers=False,
+               axis_name=None):
     """Move whole categories whose mean thickness crosses their bounds."""
     ncat = aicen.shape[0]
     puny = parameters["puny"]
@@ -632,7 +633,15 @@ def rebin_jax(aicen, trcrn, vicen, vsnon, hin_max, Tf,
                 layout, flags, options, parameters, static_tracers=static_tracers)
             return aicen, trcrn, vicen, vsnon, hicen, failed | error
 
-        return lax.cond(shifting, shift, lambda current: current, state)
+        def shift_selected(current):
+            return lax.cond(shifting, shift, lambda value: value, current)
+
+        if axis_name is not None:
+            # A scalar predicate survives vmap: skip a sweep position only
+            # when no column transfers ice, retaining the original order.
+            any_shifting = lax.pmax(shifting.astype(jnp.int32), axis_name) > 0
+            return lax.cond(any_shifting, shift_selected, lambda current: current, state)
+        return shift_selected(state)
 
     # Transfers change the next donor. Preserve the forward and reverse sweeps.
     state = (aicen, trcrn, vicen, vsnon, hicen, jnp.asarray(False))
@@ -669,19 +678,20 @@ def cleanup_itd_jax(dt, hin_max, aicen, trcrn, vicen, vsnon,
         tuple((name, options[name]) for name in option_names if name in options),
         parameters, tuple(bio_index), limit_aice, dorebin,
         min(options.get("cleanup_category_unroll", CLEANUP_CATEGORY_UNROLL), aicen.shape[0]),
-        options.get("rebin_static_tracers", REBIN_STATIC_TRACERS))
+        options.get("rebin_static_tracers", REBIN_STATIC_TRACERS),
+        options.get("rebin_axis_name"))
     return result if diagnose else result[:-1]
 
 
 @partial(jax.jit, static_argnames=(
     "layout", "flags", "options", "bio_index", "limit_aice", "dorebin",
-    "category_unroll", "static_tracers"))
+    "category_unroll", "static_tracers", "rebin_axis_name"))
 def _cleanup_itd_jax(dt, hin_max, aicen, trcrn, vicen, vsnon,
                      aice0, aice, first_ice, fpond, fresh, fsalt,
                      fhocn, faero_ocn, fiso_ocn, flux_bio, Tf,
                      layout, flags, options, parameters,
                      bio_index=(), limit_aice=True, dorebin=True,
-                     category_unroll=1, static_tracers=False):
+                     category_unroll=1, static_tracers=False, rebin_axis_name=None):
     """Rebin and remove residual categories, returning conserved fluxes."""
     layout = dict(layout)
     flags = dict(flags)
@@ -701,7 +711,8 @@ def _cleanup_itd_jax(dt, hin_max, aicen, trcrn, vicen, vsnon,
             aicen, trcrn, vicen, vsnon, _ = state
             aicen, trcrn, vicen, vsnon, error = rebin_jax(
                 aicen, trcrn, vicen, vsnon, hin_max, Tf,
-                layout, flags, options, parameters, static_tracers=static_tracers)
+                layout, flags, options, parameters, static_tracers=static_tracers,
+                axis_name=rebin_axis_name)
             return aicen, trcrn, vicen, vsnon, error
         aicen, trcrn, vicen, vsnon, rebin_failed = lax.cond(
             aice > puny, do_rebin, lambda state: state,

@@ -1,0 +1,10 @@
+warning: LF will be replaced by CRLF in .gitattributes.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/general/ice_step_mod.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in icepack/columnphysics/icepack_itd.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in test/test_case_setup.py.
+The file will have its original line endings in your working directory
+Running candidate; log: /mnt/e/Code/CICE-JAX/cases/gx3_5day_therm2/candidate/cice.runlog.20261112-152529-632625
+Completed candidate
