@@ -2,7 +2,7 @@
 
 执行顺序：准备源码和输入数据 → 创建 Python 环境 → 检查 GPU → 创建 case → 运行 → 查看结果 → 可选 Fortran 对比。
 
-本流程在可以直接运行程序的 NVIDIA GPU 节点上执行，不包含作业提交脚本。JAX 使用一个 Python 进程运行完整网格，不需要编译 Fortran，也不使用 `mpirun`。
+本页介绍在可以直接运行程序的 NVIDIA GPU 节点上执行五天试验。近思 SIF 作业模板见 [submit_jinsi.sh](../configuration/scripts/machines/submit_jinsi.sh)，配置组合见 [配置说明](../configuration/README.md)，gx1 九十天及其他长时试验命令见项目根目录 `测试文档.md`。JAX 使用一个 Python 进程运行完整网格，不需要编译 Fortran，也不使用 `mpirun`。近思宿主机 glibc 2.17 无法直接使用这里的 JAX 0.6.2 环境，应使用已有 SIF。
 
 ## 1. 准备目录和数据
 
@@ -29,7 +29,7 @@
       gx3_5day_jax/                 创建命令将生成此目录
 ```
 
-输入使用与此前 GNU/Intel 五天试验相同的数据，包含完整的 gx3 网格、初始场和 2005 年 JRA55 forcing。创建命令检查初始场、grid/kmt 文件和 forcing 目录是否存在，不下载数据，也不逐个校验全部 forcing 文件。
+输入使用与此前 GNU/Intel 五天试验相同的数据，包含完整的 gx3 网格、初始场和 2005 年 JRA55 forcing。创建命令检查初始场、grid/kmt 文件、forcing 目录及所选强迫起始年的文件是否存在，不下载数据，也不打开 NetCDF 校验其内容。
 
 `CICE/` 在这个流程中只提供输入数据，不要求安装其编译环境。数据也可以存放在其他位置，创建 case 时修改 `--inputdata` 即可。该参数指向 **包含 `CICE_data/` 的目录**，例如 `CICE/input/`，不是 `CICE_data/` 本身。
 
@@ -75,7 +75,7 @@ python ../../CICE-JAX/cice.setup \
 
 等价入口是 `python ../../CICE-JAX/cice_setup.py`，参数相同。`--case` 和 `--inputdata` 都相对于执行命令的目录解析，也接受用户提供的绝对路径；生成的文件内部保存相对路径。
 
-当前内置预设为 `gx3_5day`。配置从随仓库分发的 CICE 6.6.3 namelist 快照按“基础 → gx3 → diag1 → run5day”生成，对应 `quick_suite` 的 `smoke gx3 8x2 diag1,run5day` 项，再改为 JAX 的单进程完整网格布局。不读取个人 `~/.cice_set`。它不是执行完整的官方 test suite，也不创建 Fortran 案例。
+本例选择 `gx3_5day`。配置从随仓库分发的 `configuration/scripts/` 中 CICE 6.6.3 namelist 快照按“基础 → gx3 → diag1 → run5day”生成，对应 `quick_suite` 的 `smoke gx3 8x2 diag1,run5day` 项，再改为 JAX 的单进程完整网格布局。不读取个人 `~/.cice_set`。它不是执行完整的官方 test suite，也不创建 Fortran 案例。
 
 主要设置：100×116 网格，5 个厚度类别、7 个冰层、1 个雪层；`dt=3600` 秒，2005-01-01 至 2005-01-06，共 120 步；保留 mushy、dEdd、EVP、remap 和 ridging 配置。`8x2` 是 Fortran 对照的并行布局，不是 JAX 的启动进程数。
 
@@ -93,7 +93,7 @@ gx3_5day_jax/
 
 case 可以建在源码树之外。`case.json` 中的 `source` 指向此次创建命令所在的 CICE-JAX 源码；运行时直接使用这份源码，不另外复制模型实现。若整体迁移目录，请保留相对布局；单独移动 case 后需调整 `case.json` 的 `source` 和 `ice_in` 的输入路径。`case.json` 的 `inputdata` 是创建记录，模型实际读取的是 `ice_in`。
 
-已有同名 case 时，**创建命令**停止，避免覆盖配置；需要新试验时换一个 `--case` 名称。已有 case 重新运行则直接执行下一步。当前不支持旧移植稿中的 `-m/-e/-p/-g/-s` 或 `--suite/--test` 参数；其他网格及一年试验需另行加入并验证预设。
+已有同名 case 时，**创建命令**停止，避免覆盖配置；需要新试验时换一个 `--case` 名称。已有 case 重新运行则直接执行下一步。现在支持 `-g gx3/gx1` 和 `-s run90day,yi2008` 等选项组合，以及九十天、一年、五年 QC 配置预设；详见配置说明。`--preset` 与 `-g/-s` 互斥，仍不支持 `-m/-e/-p` 或 `--suite/--test`。长时配置尚需实际运行验证。
 
 ## 5. 直接运行
 

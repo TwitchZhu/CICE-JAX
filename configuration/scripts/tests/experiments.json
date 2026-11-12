@@ -1,0 +1,43 @@
+{
+  "gx3_5day": {
+    "grid": "gx3",
+    "sets": ["diag1", "run5day"],
+    "reference": "quick_suite / smoke gx3 8x2 diag1,run5day",
+    "comparison": "configuration/cases/gx3_5day/compare_all.py"
+  },
+  "gx1_90day": {
+    "grid": "gx1",
+    "sets": ["run90day", "yi2008"],
+    "reference": "base_suite / smoke gx1 24x1 medium,run90day,yi2008"
+  },
+  "gx3_90day": {
+    "grid": "gx3",
+    "sets": ["run90day", "yi2008"],
+    "reference": "base_suite / smoke gx3 8x1 medium,run90day,yi2008"
+  },
+  "gx3_1year": {
+    "grid": "gx3",
+    "sets": ["diag24", "run1year"],
+    "reference": "base_suite / smoke gx3 8x2 diag24,run1year,long"
+  },
+  "gx3_qc": {
+    "grid": "gx3",
+    "sets": ["qc"],
+    "reference": "prod_suite / qcchk gx3 72x1 qc,qcchk,medium; namelist only, no qcchk verdict"
+  },
+  "box2001": {
+    "grid": "gbox80",
+    "sets": ["box2001"],
+    "reference": "base_suite / restart gbox80 1x1 box2001; initial 240-step run, restart comparison pending"
+  },
+  "boxslotcyl": {
+    "grid": "gbox80",
+    "sets": ["boxslotcyl"],
+    "reference": "base_suite / smoke gbox80 1x1 boxslotcyl"
+  },
+  "gx1_qc": {
+    "grid": "gx1",
+    "sets": ["qc"],
+    "reference": "prod_suite / qcchk gx1 144x1 qc,qcchk,medium; namelist only, no qcchk verdict"
+  }
+}
