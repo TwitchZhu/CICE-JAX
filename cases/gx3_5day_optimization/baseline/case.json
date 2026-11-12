@@ -1,0 +1,25 @@
+{
+  "preset": "gx3_5day",
+  "grid": "gx3",
+  "sets": [
+    "diag1",
+    "run5day"
+  ],
+  "configuration": "quick_suite / smoke gx3 8x2 diag1,run5day; JAX full grid",
+  "source": "../../..",
+  "inputdata": "../../../../CICE/input",
+  "cice_version": "CICE 6.6.3",
+  "initial_namelist_sha256": "52fc1c9ef58896b974b0d9e1c5d4889bd57381ec1caf0d4f0476c7781069c4e8",
+  "reference_sha256": {
+    "configuration/scripts/ice_in": "a3f463c4b5550107b69cf9b45248a357a92565b8fa0e052316e81eab69b779f1",
+    "configuration/scripts/version.txt": "cdcecaf7526d53fbc0afe92d0453a177bae87a5e4368dbbdd22830f5e09a56a5",
+    "configuration/scripts/options/set_nml.gx3": "a2e5069a28b84c99cf64c48b3981735ca4c46914d2d0c77288dd570b4f897ce9",
+    "configuration/scripts/options/set_nml.diag1": "5c923d6793183e1497f542d13eeb15dded91f3f50a07c8021315c741a802fce0",
+    "configuration/scripts/options/set_nml.run5day": "99bd29391f330a4e507a40f727777adba490186ae9590f7020819e25dba8c475"
+  },
+  "relocation": {
+    "original_case": "cases/gx3_5day_opt_control",
+    "original_initial_namelist_sha256": "c3247032017a7780fe4a24d888a56b1a900769ab3f78e81239eca15a8ff5aae7",
+    "note": "Relative source/data paths updated during cleanup; original configuration is in archive/round1_trials.zip."
+  }
+}

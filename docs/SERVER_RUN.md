@@ -113,6 +113,21 @@ python gx3_5day_jax/run.py --profile
 
 这两个命令是两种运行方式，通常只选其中一个。启用采样会增加开销，并在 `profiles/cice.runlog.<时间戳>/` 保存记录。
 
+新版入口支持逐步物理阶段计时，适合在独立诊断 case 上运行：
+
+```bash
+python gx3_5day_jax/run.py --detailed-timing
+python configuration/scripts/summarize_timing.py gx3_5day_jax/cice.runlog.<时间戳>
+```
+
+导出的 `steps.csv`、`stages.csv`、`stage_summary.csv` 分别提供逐步、逐阶段调用和阶段汇总的编译、执行、输出耗时。编译列包含 JAX 缓存加载；嵌套阶段包含在父阶段中。详细模式会在全部时间步增加同步，因此正式吞吐比较仍使用默认模式。
+
+Timer 主表分列显示 `run`（原累计时间扣除编译）、`compile`（追踪、lowering、后端编译/缓存加载）、`total`（原累计时间），单位均为秒；启用 `timer_stats` 时节点统计也使用 `run`。`TIMER_SCOPE` 保留原字段和覆盖范围。编译监控不完整时 `run` 和 `compile` 显示 `N/A`，保留已测得的 `total`。
+
+与 Fortran 对比时使用 `run`，并匹配时间步数与计时范围：多数物理 Timer 默认只覆盖前 1–7 步，需要 `--detailed-timing` 才能取得全程累计；`Total`、`TimeLoop`、`ReadWrite` 等仍保留其范围内的初始化/I/O，纯执行与保存分项另见 `TIMING_TOTAL`。`Timer 19: evp` 在默认模式下覆盖全部 EVP 调用，包含融合的准备、子循环及回写，比 Fortran 同名计时更宽。编译扣除并不消除这些范围差异或计时同步开销。历史日志保持原样，新的主表格式在下次运行时生效。
+
+近思可将 `--detailed-timing` 作为 case 路径之后的参数传给 `submit_jinsi.sh`。前后对照应使用相同的 A800 资源、SIF、输入、输出文件系统和编译缓存条件；本地五天检查用于验证数值和筛选改动，集群加速比需在近思实测。该选项需要由新版 `cice.setup` 创建的入口。
+
 入口保留当前经过五天试验的优化设置：x64、Picard 分块收敛、therm2/ridge 批量 JIT 等。短波计算继续沿用源码中局部关闭 CUDA command buffer 的兼容设置。只有遇到 command buffer 兼容问题时，再尝试全局关闭选项：
 
 ```bash

@@ -119,8 +119,57 @@ class RunTimingTest(unittest.TestCase):
         ice_timers.ice_timer_print(6)
         self.assertIn('stage_steps=7', self.log.getvalue())
         self.assertIn('compile_seconds=3.000000 excluding_compile_seconds=3.000000', self.log.getvalue())
+        self.assertRegex(self.log.getvalue(), r'Timer\s+6: Thermo\s+run=\s*3\.000000 s\s+compile=\s*3\.000000 s\s+total=\s*6\.000000 s')
         self.assertEqual(ice_timers._timers[4].accum, 6.)
         self.assertEqual(ice_timers._timers[5].accum, 6.)
+
+    def test_evp_is_measured_outside_detailed_physics_samples(self):
+        ice_timers.init_ice_timers()
+        session = ice_timers.RunTiming()
+        session.intervals = [(2., 4., 'compile')]
+        timing = {'step': 20, 'seconds': {}, 'detailed_physics': False}
+        with patch.object(ice_timers.time, 'perf_counter', return_value=5.):
+            with patch.object(ice_timers.jax, 'block_until_ready') as wait:
+                with patch.object(ice_timers.jax, 'effects_barrier'):
+                    ice_timers.record_stage(timing, 'physics.horizontal.evp', 1., 'result')
+        wait.assert_called_once_with('result')
+        ice_timers.ice_timer_print(19)
+        self.assertEqual(ice_timers._timers[18].accum, 4.)
+        self.assertIn('stage_steps=20', self.log.getvalue())
+        self.assertIn('compile_seconds=2.000000 excluding_compile_seconds=2.000000', self.log.getvalue())
+
+    def test_timer_run_retains_output_in_its_original_scope(self):
+        ice_timers.init_ice_timers()
+        session = ice_timers.RunTiming()
+        session.intervals = [(1., 2., 'compile'), (2., 4., 'history.write')]
+        with patch.object(ice_timers.time, 'perf_counter', return_value=0.):
+            ice_timers.ice_timer_start(ice_timers.timer_step)
+        with patch.object(ice_timers.time, 'perf_counter', return_value=5.):
+            ice_timers.ice_timer_stop(ice_timers.timer_step)
+        ice_timers.ice_timer_print(ice_timers.timer_step, stats=True)
+        self.assertRegex(self.log.getvalue(), r'Timer\s+2: TimeLoop\s+run=\s*4\.000000 s\s+compile=\s*1\.000000 s\s+total=\s*5\.000000 s')
+        self.assertRegex(self.log.getvalue(), r'Timer stats \(node, run excluding compile\): min =\s*4\.000000 seconds')
+        self.assertEqual(ice_timers._timers[1].accum, 5.)
+
+    def test_timer_without_compilation_data_keeps_raw_total_only(self):
+        ice_timers.init_ice_timers()
+        session = ice_timers.RunTiming()
+        session.available = False
+        timing = {'step': 1, 'seconds': {}}
+        with patch.object(ice_timers.time, 'perf_counter', return_value=4.):
+            ice_timers.record_stage(timing, 'physics.horizontal.evp', 0., emit=False)
+        ice_timers.ice_timer_print(19, stats=True)
+        self.assertRegex(self.log.getvalue(), r'Timer\s+19: evp\s+run=\s*N/A s\s+compile=\s*N/A s\s+total=\s*4\.000000 s')
+        self.assertRegex(self.log.getvalue(), r'Timer stats \(node, run excluding compile\): min =\s*N/A seconds')
+
+    def test_timer_with_no_compilation_has_zero_compile_column(self):
+        ice_timers.init_ice_timers()
+        ice_timers.RunTiming()
+        timing = {'step': 8, 'seconds': {}}
+        with patch.object(ice_timers.time, 'perf_counter', return_value=2.):
+            ice_timers.record_stage(timing, 'physics.horizontal.evp', 0., emit=False)
+        ice_timers.ice_timer_print(19)
+        self.assertRegex(self.log.getvalue(), r'Timer\s+19: evp\s+run=\s*2\.000000 s\s+compile=\s*0\.000000 s\s+total=\s*2\.000000 s')
 
 
 if __name__ == '__main__':

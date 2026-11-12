@@ -1,0 +1,121 @@
+case,timer_id,timer,measured,disabled,tagged_steps,compile_seconds,excluding_compile_seconds,note
+gx3_5day_opt_baseline,1,Total,true,false,0,988.417667,272.279827,host wall-clock scope; may include output/profiling
+gx3_5day_opt_baseline,2,TimeLoop,true,false,0,986.532592,200.894224,host wall-clock scope; may include output/profiling
+gx3_5day_opt_baseline,3,Dynamics,true,false,7,23.011717,1.668822,sampled momentum solve incl. history initialization; broader than solver alone
+gx3_5day_opt_baseline,4,Advection,true,false,7,118.723762,3.561879,sampled horizontal transport incl. fused halos
+gx3_5day_opt_baseline,5,Column,true,false,7,825.327195,32.166690,sampled Thermo + Ridging + wave fracture; overlaps child timers
+gx3_5day_opt_baseline,6,Thermo,true,false,7,669.063752,25.801218,"sampled thermodynamic stages incl. preparation, update, radiation and coupling"
+gx3_5day_opt_baseline,7,Shortwave,true,false,7,275.308631,6.806461,sampled radiation preparation + shortwave solve
+gx3_5day_opt_baseline,8,Ridging,true,false,7,156.263442,6.365472,sampled ridging incl. preparation/writeback
+gx3_5day_opt_baseline,9,FloeSize,false,true,0,0.000000,0.000000,wave fracture disabled; other FSD work not separately measured
+gx3_5day_opt_baseline,10,Coupling,true,false,7,3.023325,2.775803,full forcing coupling + sampled physics.coupling; mixed coverage
+gx3_5day_opt_baseline,11,ReadWrite,true,false,0,0.241693,187.481092,host wall-clock scope; may include output/profiling
+gx3_5day_opt_baseline,12,Diags,true,false,120,13.303302,1.096471,runtime diagnostics only; initial mass/history diagnostics fused into physics.prepare
+gx3_5day_opt_baseline,13,History,true,false,0,1.067208,104.883484,host wall-clock scope; may include output/profiling
+gx3_5day_opt_baseline,14,Bound,true,false,7,0.223047,0.106639,sampled final scale_factor halo only; other halos fused into physics JITs
+gx3_5day_opt_baseline,15,Bundbound,false,false,0,unavailable,unavailable,not separately measured: bundled halos fused into physics JITs; no MPI exchange
+gx3_5day_opt_baseline,16,BGC,false,true,0,0.000000,0.000000,biogeochemistry disabled
+gx3_5day_opt_baseline,17,Forcing,true,false,119,0.208894,2.197122,timestep forcing read/upload/preparation; excludes initialization forcing
+gx3_5day_opt_baseline,18,evp1dcore,false,false,0,unavailable,unavailable,not separately measured: no standalone 1D EVP core timer
+gx3_5day_opt_baseline,19,evp,true,false,120,22.882094,5.363384,all-step synchronized EVP entry incl. fused preparation/subcycles/writeback; broader than Fortran timer_evp
+gx3_5day_opt_baseline,20,UpdState,true,false,7,11.934463,0.660995,sampled thermo/dynamics update_state; snow-stage update not separated
+gx3_5day_opt_final,1,Total,true,false,0,715.161727,150.645740,host wall-clock scope; may include output/profiling
+gx3_5day_opt_final,2,TimeLoop,true,false,0,714.359516,128.021820,host wall-clock scope; may include output/profiling
+gx3_5day_opt_final,3,Dynamics,true,false,7,30.536792,2.220440,sampled momentum solve incl. history initialization; broader than solver alone
+gx3_5day_opt_final,4,Advection,true,false,7,65.698552,3.148396,sampled horizontal transport incl. fused halos
+gx3_5day_opt_final,5,Column,true,false,7,603.168299,27.279329,sampled Thermo + Ridging + wave fracture; overlaps child timers
+gx3_5day_opt_final,6,Thermo,true,false,7,471.285412,22.623592,"sampled thermodynamic stages incl. preparation, update, radiation and coupling"
+gx3_5day_opt_final,7,Shortwave,true,false,7,191.517578,7.105744,sampled radiation preparation + shortwave solve
+gx3_5day_opt_final,8,Ridging,true,false,7,131.882887,4.655737,sampled ridging incl. preparation/writeback
+gx3_5day_opt_final,9,FloeSize,false,true,0,0.000000,0.000000,wave fracture disabled; other FSD work not separately measured
+gx3_5day_opt_final,10,Coupling,true,false,7,2.754045,2.817924,full forcing coupling + sampled physics.coupling; mixed coverage
+gx3_5day_opt_final,11,ReadWrite,true,false,0,0.228232,71.375042,host wall-clock scope; may include output/profiling
+gx3_5day_opt_final,12,Diags,true,false,120,10.008236,1.158749,runtime diagnostics only; initial mass/history diagnostics fused into physics.prepare
+gx3_5day_opt_final,13,History,true,false,0,1.296466,33.920229,host wall-clock scope; may include output/profiling
+gx3_5day_opt_final,14,Bound,true,false,7,0.223812,0.086777,sampled final scale_factor halo only; other halos fused into physics JITs
+gx3_5day_opt_final,15,Bundbound,false,false,0,unavailable,unavailable,not separately measured: bundled halos fused into physics JITs; no MPI exchange
+gx3_5day_opt_final,16,BGC,false,true,0,0.000000,0.000000,biogeochemistry disabled
+gx3_5day_opt_final,17,Forcing,true,false,119,0.216434,2.369679,timestep forcing read/upload/preparation; excludes initialization forcing
+gx3_5day_opt_final,18,evp1dcore,false,false,0,unavailable,unavailable,not separately measured: no standalone 1D EVP core timer
+gx3_5day_opt_final,19,evp,true,false,120,30.439065,5.910103,all-step synchronized EVP entry incl. fused preparation/subcycles/writeback; broader than Fortran timer_evp
+gx3_5day_opt_final,20,UpdState,true,false,7,6.200619,0.435999,sampled thermo/dynamics update_state; snow-stage update not separated
+gx3_5day_opt_verified,1,Total,true,false,0,663.034234,143.032992,host wall-clock scope; may include output/profiling
+gx3_5day_opt_verified,2,TimeLoop,true,false,0,662.107317,117.768466,host wall-clock scope; may include output/profiling
+gx3_5day_opt_verified,3,Dynamics,true,false,7,10.954752,1.111556,sampled momentum solve incl. history initialization; broader than solver alone
+gx3_5day_opt_verified,4,Advection,true,false,7,60.878104,3.359866,sampled horizontal transport incl. fused halos
+gx3_5day_opt_verified,5,Column,true,false,7,577.610770,24.451141,sampled Thermo + Ridging + wave fracture; overlaps child timers
+gx3_5day_opt_verified,6,Thermo,true,false,7,462.461871,20.334304,"sampled thermodynamic stages incl. preparation, update, radiation and coupling"
+gx3_5day_opt_verified,7,Shortwave,true,false,7,166.002033,5.931109,sampled radiation preparation + shortwave solve
+gx3_5day_opt_verified,8,Ridging,true,false,7,115.148900,4.116836,sampled ridging incl. preparation/writeback
+gx3_5day_opt_verified,9,FloeSize,false,true,0,0.000000,0.000000,wave fracture disabled; other FSD work not separately measured
+gx3_5day_opt_verified,10,Coupling,true,false,7,2.608957,2.352157,full forcing coupling + sampled physics.coupling; mixed coverage
+gx3_5day_opt_verified,11,ReadWrite,true,false,0,0.232285,69.365139,host wall-clock scope; may include output/profiling
+gx3_5day_opt_verified,12,Diags,true,false,120,7.870643,1.035883,runtime diagnostics only; initial mass/history diagnostics fused into physics.prepare
+gx3_5day_opt_verified,13,History,true,false,0,1.150600,31.400938,host wall-clock scope; may include output/profiling
+gx3_5day_opt_verified,14,Bound,true,false,7,0.195147,0.072941,sampled final scale_factor halo only; other halos fused into physics JITs
+gx3_5day_opt_verified,15,Bundbound,false,false,0,unavailable,unavailable,not separately measured: bundled halos fused into physics JITs; no MPI exchange
+gx3_5day_opt_verified,16,BGC,false,true,0,0.000000,0.000000,biogeochemistry disabled
+gx3_5day_opt_verified,17,Forcing,true,false,119,0.299128,2.003260,timestep forcing read/upload/preparation; excludes initialization forcing
+gx3_5day_opt_verified,18,evp1dcore,false,false,0,unavailable,unavailable,not separately measured: no standalone 1D EVP core timer
+gx3_5day_opt_verified,19,evp,true,false,120,10.857264,4.742242,all-step synchronized EVP entry incl. fused preparation/subcycles/writeback; broader than Fortran timer_evp
+gx3_5day_opt_verified,20,UpdState,true,false,7,5.959990,0.355733,sampled thermo/dynamics update_state; snow-stage update not separated
+gx3_5day_opt_control,1,Total,true,false,0,51.362203,222.965312,host wall-clock scope; may include output/profiling
+gx3_5day_opt_control,2,TimeLoop,true,false,0,50.468643,166.661625,host wall-clock scope; may include output/profiling
+gx3_5day_opt_control,3,Dynamics,true,false,7,0.932859,0.561895,sampled momentum solve incl. history initialization; broader than solver alone
+gx3_5day_opt_control,4,Advection,true,false,7,3.520586,1.311290,sampled horizontal transport incl. fused halos
+gx3_5day_opt_control,5,Column,true,false,7,43.434562,10.798417,sampled Thermo + Ridging + wave fracture; overlaps child timers
+gx3_5day_opt_control,6,Thermo,true,false,7,32.973292,8.754560,"sampled thermodynamic stages incl. preparation, update, radiation and coupling"
+gx3_5day_opt_control,7,Shortwave,true,false,7,5.530360,2.053117,sampled radiation preparation + shortwave solve
+gx3_5day_opt_control,8,Ridging,true,false,7,10.461270,2.043857,sampled ridging incl. preparation/writeback
+gx3_5day_opt_control,9,FloeSize,false,true,0,0.000000,0.000000,wave fracture disabled; other FSD work not separately measured
+gx3_5day_opt_control,10,Coupling,true,false,7,0.373448,1.293772,full forcing coupling + sampled physics.coupling; mixed coverage
+gx3_5day_opt_control,11,ReadWrite,true,false,0,0.176584,169.321202,host wall-clock scope; may include output/profiling
+gx3_5day_opt_control,12,Diags,true,false,120,1.066333,0.668242,runtime diagnostics only; initial mass/history diagnostics fused into physics.prepare
+gx3_5day_opt_control,13,History,true,false,0,0.805945,100.055048,host wall-clock scope; may include output/profiling
+gx3_5day_opt_control,14,Bound,true,false,7,0.131413,0.053049,sampled final scale_factor halo only; other halos fused into physics JITs
+gx3_5day_opt_control,15,Bundbound,false,false,0,unavailable,unavailable,not separately measured: bundled halos fused into physics JITs; no MPI exchange
+gx3_5day_opt_control,16,BGC,false,true,0,0.000000,0.000000,biogeochemistry disabled
+gx3_5day_opt_control,17,Forcing,true,false,119,0.148799,1.166150,timestep forcing read/upload/preparation; excludes initialization forcing
+gx3_5day_opt_control,18,evp1dcore,false,false,0,unavailable,unavailable,not separately measured: no standalone 1D EVP core timer
+gx3_5day_opt_control,19,evp,true,false,120,0.863621,4.122417,all-step synchronized EVP entry incl. fused preparation/subcycles/writeback; broader than Fortran timer_evp
+gx3_5day_opt_control,20,UpdState,true,false,7,0.494661,0.091896,sampled thermo/dynamics update_state; snow-stage update not separated
+gx3_5day_opt_measured,1,Total,true,false,0,50.336748,116.003164,host wall-clock scope; may include output/profiling
+gx3_5day_opt_measured,2,TimeLoop,true,false,0,49.523841,93.996727,host wall-clock scope; may include output/profiling
+gx3_5day_opt_measured,3,Dynamics,true,false,7,0.911535,0.490624,sampled momentum solve incl. history initialization; broader than solver alone
+gx3_5day_opt_measured,4,Advection,true,false,7,3.544730,1.192222,sampled horizontal transport incl. fused halos
+gx3_5day_opt_measured,5,Column,true,false,7,42.594115,10.622431,sampled Thermo + Ridging + wave fracture; overlaps child timers
+gx3_5day_opt_measured,6,Thermo,true,false,7,32.099326,8.603167,"sampled thermodynamic stages incl. preparation, update, radiation and coupling"
+gx3_5day_opt_measured,7,Shortwave,true,false,7,5.328881,2.012561,sampled radiation preparation + shortwave solve
+gx3_5day_opt_measured,8,Ridging,true,false,7,10.494789,2.019264,sampled ridging incl. preparation/writeback
+gx3_5day_opt_measured,9,FloeSize,false,true,0,0.000000,0.000000,wave fracture disabled; other FSD work not separately measured
+gx3_5day_opt_measured,10,Coupling,true,false,7,0.385329,0.996004,full forcing coupling + sampled physics.coupling; mixed coverage
+gx3_5day_opt_measured,11,ReadWrite,true,false,0,0.173770,63.085087,host wall-clock scope; may include output/profiling
+gx3_5day_opt_measured,12,Diags,true,false,120,0.977938,0.657357,runtime diagnostics only; initial mass/history diagnostics fused into physics.prepare
+gx3_5day_opt_measured,13,History,true,false,0,0.767138,28.961996,host wall-clock scope; may include output/profiling
+gx3_5day_opt_measured,14,Bound,true,false,7,0.129247,0.054008,sampled final scale_factor halo only; other halos fused into physics JITs
+gx3_5day_opt_measured,15,Bundbound,false,false,0,unavailable,unavailable,not separately measured: bundled halos fused into physics JITs; no MPI exchange
+gx3_5day_opt_measured,16,BGC,false,true,0,0.000000,0.000000,biogeochemistry disabled
+gx3_5day_opt_measured,17,Forcing,true,false,119,0.163817,0.865329,timestep forcing read/upload/preparation; excludes initialization forcing
+gx3_5day_opt_measured,18,evp1dcore,false,false,0,unavailable,unavailable,not separately measured: no standalone 1D EVP core timer
+gx3_5day_opt_measured,19,evp,true,false,120,0.844709,4.048575,all-step synchronized EVP entry incl. fused preparation/subcycles/writeback; broader than Fortran timer_evp
+gx3_5day_opt_measured,20,UpdState,true,false,7,0.464833,0.100237,sampled thermo/dynamics update_state; snow-stage update not separated
+gx3_5day_opt_detail,1,Total,true,false,0,50.292837,119.759775,host wall-clock scope; may include output/profiling
+gx3_5day_opt_detail,2,TimeLoop,true,false,0,49.514234,97.725430,host wall-clock scope; may include output/profiling
+gx3_5day_opt_detail,3,Dynamics,true,false,120,0.934840,6.121301,sampled momentum solve incl. history initialization; broader than solver alone
+gx3_5day_opt_detail,4,Advection,true,false,120,3.507001,3.834484,sampled horizontal transport incl. fused halos
+gx3_5day_opt_detail,5,Column,true,false,120,42.728979,35.354092,sampled Thermo + Ridging + wave fracture; overlaps child timers
+gx3_5day_opt_detail,6,Thermo,true,false,120,32.145154,29.071383,"sampled thermodynamic stages incl. preparation, update, radiation and coupling"
+gx3_5day_opt_detail,7,Shortwave,true,false,120,5.406549,7.734718,sampled radiation preparation + shortwave solve
+gx3_5day_opt_detail,8,Ridging,true,false,120,10.583825,6.282710,sampled ridging incl. preparation/writeback
+gx3_5day_opt_detail,9,FloeSize,false,true,0,0.000000,0.000000,wave fracture disabled; other FSD work not separately measured
+gx3_5day_opt_detail,10,Coupling,true,false,120,0.354961,1.257034,full forcing coupling + sampled physics.coupling; mixed coverage
+gx3_5day_opt_detail,11,ReadWrite,true,false,0,0.174080,62.527707,host wall-clock scope; may include output/profiling
+gx3_5day_opt_detail,12,Diags,true,false,120,0.957003,0.579281,runtime diagnostics only; initial mass/history diagnostics fused into physics.prepare
+gx3_5day_opt_detail,13,History,true,false,0,0.696594,28.585811,host wall-clock scope; may include output/profiling
+gx3_5day_opt_detail,14,Bound,true,false,120,0.124038,0.689118,sampled final scale_factor halo only; other halos fused into physics JITs
+gx3_5day_opt_detail,15,Bundbound,false,false,0,unavailable,unavailable,not separately measured: bundled halos fused into physics JITs; no MPI exchange
+gx3_5day_opt_detail,16,BGC,false,true,0,0.000000,0.000000,biogeochemistry disabled
+gx3_5day_opt_detail,17,Forcing,true,false,119,0.147012,0.850272,timestep forcing read/upload/preparation; excludes initialization forcing
+gx3_5day_opt_detail,18,evp1dcore,false,false,0,unavailable,unavailable,not separately measured: no standalone 1D EVP core timer
+gx3_5day_opt_detail,19,evp,true,false,120,0.859425,4.091672,all-step synchronized EVP entry incl. fused preparation/subcycles/writeback; broader than Fortran timer_evp
+gx3_5day_opt_detail,20,UpdState,true,false,120,0.504673,0.624857,sampled thermo/dynamics update_state; snow-stage update not separated

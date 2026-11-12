@@ -67,6 +67,7 @@ class CaseSetupTest(unittest.TestCase):
             cwd=self.work, text=True, capture_output=True)
         self.assertEqual(help_result.returncode, 0, help_result.stderr)
         self.assertIn("--profile", help_result.stdout)
+        self.assertIn("--detailed-timing", help_result.stdout)
         self.assertFalse(list(case.glob("cice.runlog.*")))
 
     def test_existing_case_is_not_modified(self):

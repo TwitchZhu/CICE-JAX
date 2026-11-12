@@ -11,6 +11,8 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--profile", action="store_true", help="Capture GPU steps 5-10.")
+parser.add_argument("--detailed-timing", action="store_true",
+                    help="Synchronize and measure every physics stage on all steps; adds timing overhead.")
 parser.add_argument("--disable-cuda-command-buffer", action="store_true",
                     help="Compatibility fallback; disable CUDA command buffers globally.")
 args = parser.parse_args()
@@ -40,7 +42,7 @@ jax.config.update("jax_enable_x64", True)
 
 PROFILE_GPU = args.profile
 PROFILE_STEPS = (5, 10)
-DETAILED_PHYSICS_STEPS = tuple(range(1, 8))  # None restores per-stage synchronization on every step.
+DETAILED_PHYSICS_STEPS = None if args.detailed_timing else tuple(range(1, 8))
 PROFILE_PICARD = False
 PICARD_BATCH_STOP = True
 CLEANUP_CATEGORY_UNROLL = 5

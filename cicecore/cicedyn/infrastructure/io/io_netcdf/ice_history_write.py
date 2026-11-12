@@ -76,6 +76,11 @@ def ice_write_hist(ns, histrest=False, timing=None):
                 grid_flags[match.group(1).lower()] = match.group(2).lower() == "true"
 
     with Dataset(ncfile, "w", format=format_code) as nc:
+        # Every element of every declared variable is written below.
+        nc.set_fill_off()
+        # Define the complete schema before the first write. NetCDF3 otherwise
+        # repeatedly leaves define mode and relocates previously written data.
+        pending = {}
         if averaged and freq != "g":
             nc.createDimension("nbnd", 2)
         nc.createDimension("ni", nx)
@@ -112,13 +117,13 @@ def ice_write_hist(ns, histrest=False, timing=None):
                     timedbl = float(ice_history_shared.time_beg[ns])
                 elif ice_init.hist_time_axis == "middle":
                     timedbl = 0.5 * float(ice_history_shared.time_beg[ns] + ice_history_shared.time_end[ns])
-            time[0] = timedbl
+            pending["time"] = timedbl
             if averaged:
                 bounds = nc.createVariable("time_bounds", np.float64, ("time", "nbnd"))
                 bounds.units = cal_units
                 bounds.calendar = cal_att
-                bounds[0, 0] = float(ice_history_shared.time_beg[ns])
-                bounds[0, 1] = float(ice_history_shared.time_end[ns])
+                pending["time_bounds"] = [float(ice_history_shared.time_beg[ns]),
+                                          float(ice_history_shared.time_end[ns])]
                 time.bounds = "time_bounds"
 
         for name, long_name, units, values in (
@@ -132,7 +137,7 @@ def ice_write_hist(ns, histrest=False, timing=None):
             ("ELAT", "E grid center latitude", "degrees_north", ice_grid.ELAT),
         ):
             if grid_flags.get(name.lower(), True) or freq == "g":
-                _coord(nc, name, long_name, units, values, ilo, ihi, jlo, jhi, rad_to_deg, precision, timing)
+                pending[name] = _coord(nc, name, long_name, units, values, ilo, ihi, jlo, jhi, rad_to_deg, precision, timing)
 
         for name, long_name, units, coordinates, values in (
             ("tmask", "mask of T grid cells, 0 = land, 1 = ocean", "1", "TLON TLAT", ice_grid.hm),
@@ -162,7 +167,7 @@ def ice_write_hist(ns, histrest=False, timing=None):
                 var.long_name = long_name
                 var.units = units
                 var.coordinates = coordinates
-                var[:, :] = _history_host_array(
+                pending[name] = _history_host_array(
                     values[ilo:ihi + 1, jlo:jhi + 1], precision, timing).T
 
         # Extra dimensions used by fields or enabled grid coordinates.
@@ -203,25 +208,25 @@ def ice_write_hist(ns, histrest=False, timing=None):
                 var = nc.createVariable("NCAT", precision, ("nc",))
                 var.long_name = "category maximum thickness"
                 var.units = "m"
-                var[:] = _history_host_array(ice_arrays_column.hin_max[1:int(length) + 1], precision, timing)
+                pending["NCAT"] = _history_host_array(ice_arrays_column.hin_max[1:int(length) + 1], precision, timing)
             elif axis == "nfsd":
                 var = nc.createVariable("NFSD", precision, ("nf",))
                 var.long_name = "category floe size (center)"
                 var.units = "m"
-                var[:] = _history_host_array(ice_arrays_column.floe_rad_c[:int(length)], precision, timing)
+                pending["NFSD"] = _history_host_array(ice_arrays_column.floe_rad_c[:int(length)], precision, timing)
             else:
                 var = nc.createVariable(coord_name, precision, (axis_dim[axis],))
                 var.long_name = "vertical levels"
                 var.units = "1"
-                var[:] = np.arange(1, int(length) + 1, dtype=precision)
+                pending[coord_name] = np.arange(1, int(length) + 1, dtype=precision)
 
         if histrest:
             for name in ("time_beg", "avgct"):
                 var = nc.createVariable(name, np.float64)
-                var.assignValue(getattr(ice_history_shared, name)[ns])
+                pending[name] = getattr(ice_history_shared, name)[ns]
             for name in ("albcnt", "snwcnt"):
                 var = nc.createVariable(name + str(ns + 1), np.float64, ("time", "nj", "ni"))
-                var[0, :, :] = _history_host_array(
+                pending[name + str(ns + 1)] = _history_host_array(
                     getattr(ice_flux, name)[ilo:ihi + 1, jlo:jhi + 1, ns], np.float64, timing).T
 
         fill = np.dtype(precision).type(spval_dbl)
@@ -250,7 +255,14 @@ def ice_write_hist(ns, histrest=False, timing=None):
             # Normalize and crop on device; transfer only this output field.
             values = _history_host_array(values, precision, timing)
             order = tuple(range(values.ndim - 1, 1, -1)) + (1, 0)
-            var[0, ...] = np.transpose(values, order)
+            pending[field.vname] = np.transpose(values, order)
+
+        for name, values in pending.items():
+            var = nc.variables[name]
+            if var.dimensions and var.dimensions[0] == "time":
+                var[0, ...] = values
+            else:
+                var[...] = values
 
     ice_fileunits.nu_diag.write(f"{subname} {ncfile}\n")
     if timing is not None:
@@ -281,7 +293,7 @@ def _coord(nc, name, long_name, units, values, ilo, ihi, jlo, jhi, rad_to_deg, p
         piece = piece + 360.0
         piece = np.where(piece > 360.0, piece - 360.0, piece)
         piece = np.where(piece < 0.0, piece + 360.0, piece)
-    var[:, :] = np.asarray(piece, dtype=precision).T
+    return np.asarray(piece, dtype=precision).T
 
 
 def ice_read_hist():

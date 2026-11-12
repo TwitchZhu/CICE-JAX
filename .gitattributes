@@ -1,1 +1,6 @@
 configuration/scripts/machines/*.sh text eol=lf
+
+# Preserve archived measurements byte-for-byte across Windows and Linux.
+cases/gx3_5day_optimization/** -text
+cases/gx3_5day_therm1/** -text
+cases/gx3_5day_radiation/** -text

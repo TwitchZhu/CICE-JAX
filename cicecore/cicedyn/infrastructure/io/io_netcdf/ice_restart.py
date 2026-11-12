@@ -236,6 +236,8 @@ def final_restart_write():
         nx += 2 * ghost
         ny += 2 * ghost
     with netCDF4.Dataset(_write_filename, "w", format=formats[kind]) as nc:
+        # Every declared field is written in full before the pointer is updated.
+        nc.set_fill_off()
         nc.setncattr("istep1", int(ice_calendar.istep1))
         nc.setncattr("myear", int(ice_calendar.myear))
         nc.setncattr("mmonth", int(ice_calendar.mmonth))
@@ -257,8 +259,10 @@ def final_restart_write():
                     sizes = (min(int(chunks[1]), ny), min(int(chunks[0]), nx))
                     options["chunksizes"] = ((int(ice_domain_size.ncat),) + sizes
                                              if slab.ndim == 3 else sizes)
-            var = nc.createVariable(name, "f8", dims, **options)
-            var[:] = np.transpose(slab, (2, 1, 0)) if slab.ndim == 3 else slab.T
+            nc.createVariable(name, "f8", dims, **options)
+        # Keep NetCDF3 in define mode until every variable has been declared.
+        for name, slab in _write_fields.items():
+            nc.variables[name][:] = np.transpose(slab, (2, 1, 0)) if slab.ndim == 3 else slab.T
     pointer = str(ice_init.pointer_file).strip()
     # The standalone driver leaves ice_restart_shared.pointer_date false.
     with open(pointer, "w", encoding="utf-8") as stream:

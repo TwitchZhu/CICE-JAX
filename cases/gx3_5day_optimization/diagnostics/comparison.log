@@ -1,0 +1,143 @@
+{
+  "cases": {
+    "gx3_5day_opt_measured": {
+      "log": "cice.runlog.20261111-221751-677988",
+      "totals": {
+        "wall_seconds": 166.418859,
+        "compile_seconds": 50.336748,
+        "run_seconds": 45.240449,
+        "output_seconds": 63.083783,
+        "initialization_seconds": 7.712179,
+        "profiler_control_seconds": 0.0,
+        "finalize_seconds": 0.045636,
+        "other_seconds": 6.4e-05
+      },
+      "stable_steps": "11-119",
+      "stable_wall_mean": 0.28742092660550456,
+      "stable_wall_median": 0.284983,
+      "stable_evp_median": 0.032693,
+      "stable_stage_means": {
+        "forcing.cpu_read": 0.0037427522935779816,
+        "forcing.upload_prepare_gpu": 0.003386330275229358,
+        "forcing": 0.007680935779816515,
+        "input_sync": 0.00037865137614678904,
+        "physics.horizontal.evp": 0.03266069724770642,
+        "physics": 0.262649376146789,
+        "status.compute_gpu": 0.0006682568807339449,
+        "status.d2h": 0.0009259541284403668,
+        "status": 0.0020471376146788994,
+        "diagnostics.compute_gpu": 0.0024087155963302747,
+        "diagnostics.d2h": 0.0012408256880733946,
+        "diagnostics.log_points": 0.000426348623853211,
+        "diagnostics": 0.0050102844036697255,
+        "history.accumulate_gpu": 0.006785761467889908,
+        "history.reset_gpu": 2.9788990825688068e-05,
+        "history": 0.0077151009174311926
+      },
+      "gpu_scope": "steps 11-119 when timestamped root stages are available, otherwise longest run interval; 1-second guards and run-only windows; monotonic receipt timestamps; old GPU samples without these timestamps unavailable",
+      "gpu_interval_monotonic": [
+        41465.347857269,
+        41496.733336484
+      ],
+      "gpu_samples": 141,
+      "gpu_mean": 80.64539007092199,
+      "gpu_median": 80.0,
+      "gpu_max": 91.0
+    },
+    "gx3_5day_opt_detail": {
+      "log": "cice.runlog.20261111-222038-637188",
+      "totals": {
+        "wall_seconds": 170.232085,
+        "compile_seconds": 50.292837,
+        "run_seconds": 49.371695,
+        "output_seconds": 62.526461,
+        "initialization_seconds": 7.889824,
+        "profiler_control_seconds": 0.0,
+        "finalize_seconds": 0.151209,
+        "other_seconds": 5.9e-05
+      },
+      "stable_steps": "11-119",
+      "stable_wall_mean": 0.32375246788990836,
+      "stable_wall_median": 0.32413,
+      "stable_evp_median": 0.032457,
+      "stable_stage_means": {
+        "forcing.cpu_read": 0.003737743119266055,
+        "forcing.upload_prepare_gpu": 0.0032867247706422015,
+        "forcing": 0.007573642201834862,
+        "input_sync": 0.00037277064220183487,
+        "physics.prepare": 0.002223238532110092,
+        "physics.prepare_radiation": 0.0008542935779816513,
+        "physics.therm1.compiled": 0.0752676146788991,
+        "physics.therm1": 0.0761041743119266,
+        "physics.bgc": 0.00034577064220183486,
+        "physics.therm2.prepare": 0.00265654128440367,
+        "physics.therm2.columns": 0.03443248623853211,
+        "physics.therm2.writeback": 0.0025480550458715596,
+        "physics.therm2": 0.04134180733944955,
+        "physics.update_thermo": 0.0024174311926605505,
+        "physics.horizontal.evp": 0.03262604587155963,
+        "physics.horizontal.momentum": 0.049557541284403664,
+        "physics.horizontal.stress": 0.0011753853211009175,
+        "physics.horizontal.transport": 0.023740128440366975,
+        "physics.horizontal": 0.07583454128440367,
+        "physics.ridge.prepare": 0.0010196238532110093,
+        "physics.ridge.columns": 0.03224143119266055,
+        "physics.ridge.writeback": 0.001699908256880734,
+        "physics.ridge": 0.036397192660550456,
+        "physics.update_dynamics": 0.0021900091743119266,
+        "physics.radiation": 0.05067766055045871,
+        "physics.coupling": 0.002504110091743119,
+        "physics.final_halo": 0.005665899082568807,
+        "physics": 0.30126319266055046,
+        "status.compute_gpu": 0.0003675871559633027,
+        "status.d2h": 0.0007388256880733945,
+        "status": 0.0015085045871559635,
+        "diagnostics.compute_gpu": 0.0021879266055045868,
+        "diagnostics.d2h": 0.0009245779816513762,
+        "diagnostics.log_points": 0.00042110091743119264,
+        "diagnostics": 0.0043850733944954135,
+        "history.accumulate_gpu": 0.006010660550458715,
+        "history.reset_gpu": 2.709174311926606e-05,
+        "history": 0.00690637614678899
+      },
+      "gpu_scope": "steps 11-119 when timestamped root stages are available, otherwise longest run interval; 1-second guards and run-only windows; monotonic receipt timestamps; old GPU samples without these timestamps unavailable",
+      "gpu_interval_monotonic": [
+        41635.942281756,
+        41671.309892081
+      ],
+      "gpu_samples": 161,
+      "gpu_mean": 71.52173913043478,
+      "gpu_median": 71.0,
+      "gpu_max": 80.0
+    }
+  },
+  "files": [
+    {
+      "file": "history/iceh_ic.2005-01-01-00000.nc",
+      "variables": 91,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "file": "restart/iced.2005-01-06-00000.nc",
+      "variables": 54,
+      "exact": true,
+      "differences": []
+    },
+    {
+      "file": "restart/iceh_rm.2005-01-06-00000.nc",
+      "variables": 96,
+      "exact": true,
+      "differences": []
+    }
+  ],
+  "all_exact": true,
+  "active_grid": {
+    "scope": "step 20, immediately before EVP; snapshot only",
+    "physical_cells": 11600,
+    "ocean_cells": 8006,
+    "ocean_cells_with_ice": 1786,
+    "active_categories": 8729,
+    "total_categories": 58000
+  }
+}

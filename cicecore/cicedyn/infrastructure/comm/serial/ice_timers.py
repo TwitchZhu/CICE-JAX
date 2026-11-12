@@ -58,7 +58,7 @@ _COMPILE_EVENTS = {
     "/jax/core/compile/backend_compile_duration": "backend",
 }
 
-# Reuse synchronized stage boundaries; never add a GPU barrier for this table.
+# Accumulate synchronized stage boundaries; EVP is isolated on every step by its caller.
 # IDs follow init_ice_timers and the standalone Fortran timer registration order.
 _STAGE_TIMERS = {
     "physics.prepare": (5, 6),
@@ -69,6 +69,7 @@ _STAGE_TIMERS = {
     "physics.update_thermo": (5, 6, 20),
     "physics.wave": (5, 9),
     "physics.horizontal.momentum": (3,),
+    "physics.horizontal.evp": (19,),
     "physics.horizontal.transport": (4,),
     "physics.ridge": (5, 8),
     "physics.update_dynamics": (20,),
@@ -196,7 +197,8 @@ def record_stage(timing, name, started, ready=None, emit=True):
         _run_timing.intervals.append((started, time.perf_counter(), name))
     if timing is None:
         return
-    if name.startswith("physics.") and not timing.get("detailed_physics", True):
+    if (name.startswith("physics.") and name != "physics.horizontal.evp"
+            and not timing.get("detailed_physics", True)):
         return
     sync_started = time.perf_counter()
     if ready is not None:
@@ -220,7 +222,8 @@ def record_stage(timing, name, started, ready=None, emit=True):
         nu = ice_fileunits.nu_diag
         nu.write(f"TIMING step={timing['step']} stage={name} "
                  f"seconds={elapsed:.6f} sync_seconds={sync_seconds:.6f} "
-                 f"step_stage_seconds={seconds[name]:.6f}\n")
+                 f"step_stage_seconds={seconds[name]:.6f} "
+                 f"start_monotonic={started:.9f} end_monotonic={finished:.9f}\n")
         nu.flush()
 
 
@@ -336,7 +339,7 @@ def configure_timer_scopes(static):
         16: "sampled biogeochemistry stage",
         17: "timestep forcing read/upload/preparation; excludes initialization forcing",
         18: "not separately measured: no standalone 1D EVP core timer",
-        19: "not separately measured: EVP inner loop fused with setup/writeback in Dynamics",
+        19: "all-step synchronized EVP entry incl. fused preparation/subcycles/writeback; broader than Fortran timer_evp",
         20: "sampled thermo/dynamics update_state; snow-stage update not separated",
     }
     for number, note in notes.items():
@@ -424,11 +427,7 @@ def ice_timer_print(timer_id, stats=False):
     if restart:
         ice_timer_stop(timer_id)
 
-    # Find max node time and print that time as default timer result.
-    # One grid, so the accumulated seconds are that time.
     nu = ice_fileunits.nu_diag
-    value = f"{timer.accum:11.2f} seconds" if timer.used or timer.disabled else "        N/A seconds"
-    nu.write(f"Timer {timer_id:3d}: {timer.name:<9.9}{value}\n")
     # Compilation events can nest; merge before intersecting measured spans.
     compilation = []
     if _run_timing is not None and _run_timing.available and not _run_timing.compile_starts:
@@ -447,17 +446,25 @@ def ice_timer_print(timer_id, stats=False):
         compile_text = residual_text = "unavailable"
     if not timer.used and not timer.disabled:
         compile_text = residual_text = "unavailable"
+    elif timer.disabled and not timer.used:
+        compile_text = residual_text = "0.000000"
+    run_display = residual_text if residual_text != "unavailable" else "N/A"
+    compile_display = compile_text if compile_text != "unavailable" else "N/A"
+    total_display = f"{timer.accum:.6f}" if timer.used or timer.disabled else "N/A"
+    nu.write(f"Timer {timer_id:3d}: {timer.name:<9.9} "
+             f"run={run_display:>12} s  compile={compile_display:>12} s  "
+             f"total={total_display:>12} s\n")
     steps = ",".join(str(step) for step in sorted(timer.steps)) or "none"
     nu.write(f"  TIMER_SCOPE id={timer_id} measured={str(timer.used).lower()} "
              f"disabled={str(timer.disabled).lower()} stage_steps={steps} "
              f"compile_seconds={compile_text} excluding_compile_seconds={residual_text} "
              f"note={timer.note or 'host wall-clock scope; may include output/profiling'}\n")
     if stats and (timer.used or timer.disabled):
-        # One grid: node min, max, and mean are this same value.
+        # One grid: node min, max, and mean are the same compile-subtracted value.
         # Block statistics are not accumulated.
-        nu.write(f"  Timer stats (node): min = {timer.accum:11.2f} seconds\n")
-        nu.write(f"                      max = {timer.accum:11.2f} seconds\n")
-        nu.write(f"                      mean= {timer.accum:11.2f} seconds\n")
+        nu.write(f"  Timer stats (node, run excluding compile): min = {run_display:>12} seconds\n")
+        nu.write(f"                                           max = {run_display:>12} seconds\n")
+        nu.write(f"                                           mean= {run_display:>12} seconds\n")
     nu.flush()
 
     if restart:
@@ -472,9 +479,12 @@ def ice_timer_print_all(stats=False):
     nu = ice_fileunits.nu_diag
     nu.write("\nTiming information:\n\n")
     nu.write("Timer IDs/names match standalone Fortran. Times overlap; do not sum them.\n"
-             "Physics totals cover only synchronized detailed steps, without extrapolation.\n"
-             "TIMER_SCOPE lists coverage and compile-subtracted measured time, not necessarily pure run.\n"
-             "N/A means not separately measured, never zero cost. TIMING_TOTAL is the full run/output partition.\n\n")
+             "Columns: run = total - compile; compile includes tracing, lowering and backend compilation/cache loading.\n"
+             "Run retains each timer's original scope, including I/O/initialization/profiling when enclosed; it is not pure GPU kernel time.\n"
+             "Physics totals cover synchronized detailed steps; EVP covers every executed EVP call. No extrapolation.\n"
+             "For full-run physics comparisons, use --detailed-timing (extra synchronization) and check TIMER_SCOPE stage_steps and scope notes.\n"
+             "N/A means unmeasured or compilation accounting unavailable, never zero cost; disabled timers are zero.\n"
+             "TIMING_TOTAL separately partitions compilation, execution and output for the whole model.\n\n")
     for n, timer in enumerate(_timers, start=1):
         if timer.in_use:
             ice_timer_print(n, stats)
