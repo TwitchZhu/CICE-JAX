@@ -1,0 +1,6 @@
+2026-11-12 19:23:54.394551: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+2026-11-12 19:23:54.684005: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+{'block_size': 8, 'calls': 5, 'kernels_per_call': 4108.0, 'device_copies_per_call': {'MemcpyD2D': 881.0, 'MemcpyD2H': 76.0, 'MemcpyH2D': 2.0}, 'stream_sync_per_call': 76.0, 'trace': 'profiles/8/plugins/profile/2026_11_12_19_23_55/DESKTOP-NR1EJPR.trace.json.gz'}
+2026-11-12 19:24:21.980490: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+2026-11-12 19:24:22.275282: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+{'block_size': 16, 'calls': 5, 'kernels_per_call': 4108.0, 'device_copies_per_call': {'MemcpyD2D': 881.0, 'MemcpyD2H': 76.0, 'MemcpyH2D': 2.0}, 'stream_sync_per_call': 76.0, 'trace': 'profiles/16/plugins/profile/2026_11_12_19_24_23/DESKTOP-NR1EJPR.trace.json.gz'}

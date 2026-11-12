@@ -1,0 +1,107 @@
+[
+  {
+    "path": "baseline/history/iceh_ic.2005-01-01-00000.nc",
+    "bytes": 4104828,
+    "sha256": "bde0b6ad93c54d05c723004dbec43c8a5b4d7145f49709139335ac4e8ca41da8"
+  },
+  {
+    "path": "baseline/restart/iced.2005-01-06-00000.nc",
+    "bytes": 15407480,
+    "sha256": "2a9fcc55e3a8898a6b2b607c0f1ab1855c76e7bccae65c307c28b9fe128ff252"
+  },
+  {
+    "path": "baseline/restart/iceh_rm.2005-01-06-00000.nc",
+    "bytes": 8374644,
+    "sha256": "c99b3cc9af7609dfd3a260ec8f308a41e203f834669ff734fca36aa101c1f882"
+  },
+  {
+    "path": "candidate/history/iceh_ic.2005-01-01-00000.nc",
+    "bytes": 4104828,
+    "sha256": "bde0b6ad93c54d05c723004dbec43c8a5b4d7145f49709139335ac4e8ca41da8"
+  },
+  {
+    "path": "candidate/restart/iced.2005-01-06-00000.nc",
+    "bytes": 15407480,
+    "sha256": "2a9fcc55e3a8898a6b2b607c0f1ab1855c76e7bccae65c307c28b9fe128ff252"
+  },
+  {
+    "path": "candidate/restart/iceh_rm.2005-01-06-00000.nc",
+    "bytes": 8374644,
+    "sha256": "c99b3cc9af7609dfd3a260ec8f308a41e203f834669ff734fca36aa101c1f882"
+  },
+  {
+    "path": "profiles/16/plugins/profile/2026_11_12_19_24_23/DESKTOP-NR1EJPR.trace.json.gz",
+    "bytes": 756582,
+    "sha256": "4decdd9358bb8d5c42560057fa0f33fed555b403b3591cf3f7dcc1136d78ba2b"
+  },
+  {
+    "path": "profiles/16/plugins/profile/2026_11_12_19_24_23/DESKTOP-NR1EJPR.xplane.pb",
+    "bytes": 125857603,
+    "sha256": "8b9e3c6e26e91a6ad4da1241fed35792da0c5bf48343c4209a88f2eb3c1439fd"
+  },
+  {
+    "path": "profiles/8/plugins/profile/2026_11_12_19_23_55/DESKTOP-NR1EJPR.trace.json.gz",
+    "bytes": 757102,
+    "sha256": "28dcb3d332ec9516a7587f2cd248cf1a17ac22626eac3a46ae89d94148920b9e"
+  },
+  {
+    "path": "profiles/8/plugins/profile/2026_11_12_19_23_55/DESKTOP-NR1EJPR.xplane.pb",
+    "bytes": 64610874,
+    "sha256": "8ed4887992ef9fe27d0664f8da1d88dcf8ead6d69e425faac08203c29de7a849"
+  },
+  {
+    "path": "profiles/gpu_control_baseline/plugins/profile/2026_11_12_19_38_22/DESKTOP-NR1EJPR.trace.json.gz",
+    "bytes": 166587,
+    "sha256": "530e85cbee2919a92ba69045f67736100ba6d12fa4f29424022abb5d5210d0cd"
+  },
+  {
+    "path": "profiles/gpu_control_baseline/plugins/profile/2026_11_12_19_38_22/DESKTOP-NR1EJPR.xplane.pb",
+    "bytes": 61709525,
+    "sha256": "2ec6003396d701b1d450078a8681ce8ff2a4bcc1cba543d9653ffa4f33ead020"
+  },
+  {
+    "path": "profiles/gpu_control_candidate/plugins/profile/2026_11_12_19_38_49/DESKTOP-NR1EJPR.trace.json.gz",
+    "bytes": 685799,
+    "sha256": "5698e27f35ba3761b06d05c17ef7cb1c196e65a94de5570e0fd02a7a2b86661b"
+  },
+  {
+    "path": "profiles/gpu_control_candidate/plugins/profile/2026_11_12_19_38_49/DESKTOP-NR1EJPR.xplane.pb",
+    "bytes": 125497243,
+    "sha256": "d36c311ce47fa53e3ad810826f1b2ae3f3bd7d38b1d079f0ce3e3f1106ca9409"
+  },
+  {
+    "path": "profiles/gpu_control_checked_baseline/plugins/profile/2026_11_12_20_04_24/DESKTOP-NR1EJPR.trace.json.gz",
+    "bytes": 762255,
+    "sha256": "7e657becbbf6c1147c6ee86808a96a2a31518cb965c367a1628fccd01407e35e"
+  },
+  {
+    "path": "profiles/gpu_control_checked_baseline/plugins/profile/2026_11_12_20_04_24/DESKTOP-NR1EJPR.xplane.pb",
+    "bytes": 64613090,
+    "sha256": "eadcc50d3115e5bf832d21eeed4acc6ca251612451c93c35399a4c67c2da5c3d"
+  },
+  {
+    "path": "profiles/gpu_control_checked_candidate/plugins/profile/2026_11_12_20_04_43/DESKTOP-NR1EJPR.trace.json.gz",
+    "bytes": 672884,
+    "sha256": "c4d70b7ed8ad75711f6d45350d674a543c0e2bea3e6c754012ac486cbf31d94c"
+  },
+  {
+    "path": "profiles/gpu_control_checked_candidate/plugins/profile/2026_11_12_20_04_43/DESKTOP-NR1EJPR.xplane.pb",
+    "bytes": 125487683,
+    "sha256": "fe71017e85666922c3a19ec68e4e4efa256d9a7b3edbd0df5a9bbf7785b6aee5"
+  },
+  {
+    "path": "profiles/gpu_control_checked_primer/plugins/profile/2026_11_12_20_04_23/DESKTOP-NR1EJPR.trace.json.gz",
+    "bytes": 15529,
+    "sha256": "be563f179c51c64056e0b8ade756d18cbe584cf45bb8a68ab2f61e7adbc2117b"
+  },
+  {
+    "path": "profiles/gpu_control_checked_primer/plugins/profile/2026_11_12_20_04_23/DESKTOP-NR1EJPR.xplane.pb",
+    "bytes": 61260902,
+    "sha256": "ec6082ef8d6f3ea57f069a54229a3f369c131d2b5ede23d6933723b6204b177c"
+  },
+  {
+    "path": "../gx3_5day_therm1/archive/therm1_input.zip",
+    "bytes": 7363766,
+    "sha256": "25ea3a3c690f341f47a26de4f707912b1675947df910709052b40d46016ce0b5"
+  }
+]

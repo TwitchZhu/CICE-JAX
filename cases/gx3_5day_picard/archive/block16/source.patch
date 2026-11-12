@@ -1,0 +1,184 @@
+diff --git a/cicecore/cicedyn/general/ice_step_mod.py b/cicecore/cicedyn/general/ice_step_mod.py
+index 6f87298..a01b08e 100644
+--- a/cicecore/cicedyn/general/ice_step_mod.py
++++ b/cicecore/cicedyn/general/ice_step_mod.py
+@@ -47,6 +47,7 @@ DEBUG_REPLAY_ATMO_PSI = False
+ DEBUG_REPLAY_ATMO_MATH = False
+ PROFILE_PICARD_STEPS = None
+ PICARD_BATCH_STOP = False
++PICARD_BLOCK_SIZE = 8
+ THERM1_ACTIVE_CAPACITY = 0
+ RADIATION_BATCH_SIZE = 0
+ THERM2_BATCH_JIT = False
+@@ -214,6 +215,7 @@ def step_therm1(pytree, static, timing=None):
+     options["profile_picard"] = (
+         PROFILE_PICARD_STEPS is not None and int(options["ktherm"]) == 2)
+     options["picard_batch_stop"] = PICARD_BATCH_STOP and int(options["ktherm"]) == 2
++    options["picard_block_size"] = PICARD_BLOCK_SIZE
+     options["therm1_active_capacity"] = THERM1_ACTIVE_CAPACITY
+     init = static["ice_init"]
+     options["debug_model_ponds_inputs"] = (
+diff --git a/configuration/scripts/run_case.py b/configuration/scripts/run_case.py
+index cfa828a..57925d6 100644
+--- a/configuration/scripts/run_case.py
++++ b/configuration/scripts/run_case.py
+@@ -19,6 +19,8 @@ parser.add_argument("--radiation-batch-size", type=int, default=0,
+                     help="Experimental active-category radiation batches; 0 uses the full-grid solver.")
+ parser.add_argument("--therm2-rebin-guard", action="store_true",
+                     help="Skip therm2 rebin transfers when no column needs that transfer.")
++parser.add_argument("--picard-block-size", type=int, choices=(8, 16), default=8,
++                    help="Iterations between batch convergence checks after the first four; default 8.")
+ parser.add_argument("--disable-cuda-command-buffer", action="store_true",
+                     help="Compatibility fallback; disable CUDA command buffers globally.")
+ args = parser.parse_args()
+@@ -82,6 +84,7 @@ ice_step_mod.DEBUG_REPLAY_ATMO_PSI = False
+ ice_step_mod.DEBUG_REPLAY_ATMO_MATH = False
+ ice_step_mod.PROFILE_PICARD_STEPS = PROFILE_STEPS if PROFILE_PICARD else None
+ ice_step_mod.PICARD_BATCH_STOP = PICARD_BATCH_STOP
++ice_step_mod.PICARD_BLOCK_SIZE = args.picard_block_size
+ ice_step_mod.THERM1_ACTIVE_CAPACITY = args.therm1_batch_size
+ ice_step_mod.RADIATION_BATCH_SIZE = args.radiation_batch_size
+ ice_step_mod.THERM2_BATCH_JIT = THERM2_BATCH_JIT
+@@ -107,7 +110,8 @@ with log_path.open("w", encoding="utf-8") as log:
+             print("Therm1 active-cell batch size (0=full grid):", args.therm1_batch_size)
+             print("Radiation active-category batch size (0=full grid):", args.radiation_batch_size)
+             print("Picard batch convergence guard:", PICARD_BATCH_STOP,
+-                  "schedule=4+12x8" if PICARD_BATCH_STOP else "schedule=100")
++                  f"schedule=4+{96 // args.picard_block_size}x{args.picard_block_size}"
++                  if PICARD_BATCH_STOP else "schedule=100")
+             print("Detailed physics timing steps:", DETAILED_PHYSICS_STEPS)
+             print("Cleanup category loop unroll:", CLEANUP_CATEGORY_UNROLL)
+             print("Rebin static tracer recovery:", REBIN_STATIC_TRACERS)
+diff --git a/icepack/columnphysics/icepack_therm_mushy.py b/icepack/columnphysics/icepack_therm_mushy.py
+index 89524cb..ed202e2 100644
+--- a/icepack/columnphysics/icepack_therm_mushy.py
++++ b/icepack/columnphysics/icepack_therm_mushy.py
+@@ -782,15 +782,17 @@ def solve_heat_conduction(lsnow, lcold, Tsf, Tbot, zqin0, zqsn0,
+ 
+ # Keep the Picard scan in one cacheable kernel across categories and time steps.
+ @partial(jax.jit, static_argnames=("semi_implicit", "debug_diagnostics", "profile_picard",
+-                                 "picard_axis_name"))
++                                 "picard_axis_name", "picard_block_size"))
+ def picard_solver(lsnow, lcold, Tsf, zqsn, zqin, zSin, zTin, zTsn,
+                   phi, dt, hilyr, hslyr, km, ks, Iswabs, Sswabs,
+                   Tbot, fswint, fswsfc, rhoa, flw, potT, Qa,
+                   shcoef, lhcoef, qpond, qocn, Spond, sss, q,
+                   dSdt, w, semi_implicit, parameters, coupled=None,
+                   debug_diagnostics=False, profile_picard=False,
+-                  picard_axis_name=None, picard_active=True):
++                  picard_axis_name=None, picard_active=True, picard_block_size=8):
+     """Iterate the mushy heat matrix, then update ice bulk salinity."""
++    if picard_block_size not in (8, 16):
++        raise ValueError("picard_block_size must be 8 or 16")
+     if debug_diagnostics:
+         nilyr, nslyr = zqin.shape[-1], zqsn.shape[-1]
+         diagnostics = jnp.full(
+@@ -930,13 +932,13 @@ def picard_solver(lsnow, lcold, Tsf, zqsn, zqin, zSin, zTin, zTsn,
+                 def advance_block(values):
+                     # Keep loop bounds static for reverse-mode AD; only nit is dynamic.
+                     return lax.fori_loop(
+-                        0, 8,
+-                        lambda offset, carry: iteration(4 + 8 * block_index + offset, carry),
++                        0, picard_block_size,
++                        lambda offset, carry: iteration(4 + picard_block_size * block_index + offset, carry),
+                         values, unroll=4)
+ 
+                 return lax.cond(any_pending, advance_block, lambda values: values, values)
+ 
+-            return lax.fori_loop(0, 12, block, values)
++            return lax.fori_loop(0, 96 // picard_block_size, block, values)
+ 
+         def solve_active(values):
+             values = lax.fori_loop(0, 4, iteration, values, unroll=4)
+@@ -986,6 +988,7 @@ def two_stage_solver_snow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
+     debug_diagnostics = bool(options.get("debug_model_ponds_inputs", False))
+     profile_picard = bool(options.get("profile_picard", False))
+     picard_axis_name = options.get("picard_axis_name")
++    picard_block_size = int(options.get("picard_block_size", 8))
+     cold_start = Tsf0 < melt_temperature
+ 
+     def cold_first(_):
+@@ -997,7 +1000,8 @@ def two_stage_solver_snow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
+             shcoef, lhcoef, qpond, qocn, Spond, sss, q,
+             dSdt, w, semi_implicit, parameters, coupled,
+             debug_diagnostics=debug_diagnostics, profile_picard=profile_picard,
+-            picard_axis_name=picard_axis_name, picard_active=picard_active & cold_start)
++            picard_axis_name=picard_axis_name, picard_block_size=picard_block_size,
++            picard_active=picard_active & cold_start)
+         keep_first = first[0] < melt_temperature + tolerance
+ 
+         def try_melt(_):
+@@ -1010,7 +1014,7 @@ def two_stage_solver_snow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
+                 qocn, Spond, sss, q, dSdt, w, semi_implicit,
+                 parameters, coupled,
+                 debug_diagnostics=debug_diagnostics, profile_picard=profile_picard,
+-                picard_axis_name=picard_axis_name,
++                picard_axis_name=picard_axis_name, picard_block_size=picard_block_size,
+                 picard_active=picard_active & cold_start & ~keep_first)
+             if profile_picard:
+                 second = (*second[:-2], jnp.stack((first[-2][0], second[-2][0])), second[-1])
+@@ -1030,7 +1034,8 @@ def two_stage_solver_snow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
+             shcoef, lhcoef, qpond, qocn, Spond, sss, q,
+             dSdt, w, semi_implicit, parameters, coupled,
+             debug_diagnostics=debug_diagnostics, profile_picard=profile_picard,
+-            picard_axis_name=picard_axis_name, picard_active=picard_active & ~cold_start)
++            picard_axis_name=picard_axis_name, picard_block_size=picard_block_size,
++            picard_active=picard_active & ~cold_start)
+         keep_first = first[7] - first[13] < ferrmax
+ 
+         def try_cold(_):
+@@ -1042,7 +1047,7 @@ def two_stage_solver_snow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
+                 potT, Qa, shcoef, lhcoef, qpond, qocn,
+                 Spond, sss, q, dSdt, w, semi_implicit, parameters,
+                 coupled, debug_diagnostics=debug_diagnostics, profile_picard=profile_picard,
+-                picard_axis_name=picard_axis_name,
++                picard_axis_name=picard_axis_name, picard_block_size=picard_block_size,
+                 picard_active=picard_active & ~cold_start & ~keep_first)
+             if profile_picard:
+                 second = (*second[:-2], jnp.stack((first[-2][0], second[-2][0])), second[-1])
+@@ -1072,6 +1077,7 @@ def two_stage_solver_nosnow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
+     debug_diagnostics = bool(options.get("debug_model_ponds_inputs", False))
+     profile_picard = bool(options.get("profile_picard", False))
+     picard_axis_name = options.get("picard_axis_name")
++    picard_block_size = int(options.get("picard_block_size", 8))
+     cold_start = Tsf0 < melt_temperature
+ 
+     def cold_first(_):
+@@ -1083,7 +1089,8 @@ def two_stage_solver_nosnow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
+             shcoef, lhcoef, qpond, qocn, Spond, sss, q,
+             dSdt, w, semi_implicit, parameters, coupled,
+             debug_diagnostics=debug_diagnostics, profile_picard=profile_picard,
+-            picard_axis_name=picard_axis_name, picard_active=picard_active & cold_start)
++            picard_axis_name=picard_axis_name, picard_block_size=picard_block_size,
++            picard_active=picard_active & cold_start)
+         keep_first = first[0] < melt_temperature + tolerance
+ 
+         def try_melt(_):
+@@ -1096,7 +1103,7 @@ def two_stage_solver_nosnow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
+                 qocn, Spond, sss, q, dSdt, w, semi_implicit,
+                 parameters, coupled,
+                 debug_diagnostics=debug_diagnostics, profile_picard=profile_picard,
+-                picard_axis_name=picard_axis_name,
++                picard_axis_name=picard_axis_name, picard_block_size=picard_block_size,
+                 picard_active=picard_active & cold_start & ~keep_first)
+             if profile_picard:
+                 second = (*second[:-2], jnp.stack((first[-2][0], second[-2][0])), second[-1])
+@@ -1124,7 +1131,8 @@ def two_stage_solver_nosnow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
+             shcoef, lhcoef, qpond, qocn, Spond, sss, q,
+             dSdt, w, semi_implicit, parameters, melt_coupled,
+             debug_diagnostics=debug_diagnostics, profile_picard=profile_picard,
+-            picard_axis_name=picard_axis_name, picard_active=picard_active & ~cold_start)
++            picard_axis_name=picard_axis_name, picard_block_size=picard_block_size,
++            picard_active=picard_active & ~cold_start)
+         keep_first = first[7] - first[13] < ferrmax
+ 
+         def try_cold(_):
+@@ -1136,7 +1144,7 @@ def two_stage_solver_nosnow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
+                 potT, Qa, shcoef, lhcoef, qpond, qocn,
+                 Spond, sss, q, dSdt, w, semi_implicit, parameters,
+                 coupled, debug_diagnostics=debug_diagnostics, profile_picard=profile_picard,
+-                picard_axis_name=picard_axis_name,
++                picard_axis_name=picard_axis_name, picard_block_size=picard_block_size,
+                 picard_active=picard_active & ~cold_start & ~keep_first)
+             if profile_picard:
+                 second = (*second[:-2], jnp.stack((first[-2][0], second[-2][0])), second[-1])

@@ -1,0 +1,6 @@
+2026-11-12 19:38:22.728820: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+2026-11-12 19:38:23.115700: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+{'mode': 'baseline', 'calls': 5, 'kernels_per_call': 0.0, 'device_copies_per_call': {}, 'stream_sync_per_call': 0.0, 'trace': 'profiles/gpu_control_baseline/plugins/profile/2026_11_12_19_38_22/DESKTOP-NR1EJPR.trace.json.gz'}
+2026-11-12 19:38:45.759357: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+2026-11-12 19:38:46.106225: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+{'mode': 'candidate', 'calls': 5, 'kernels_per_call': 4181.0, 'device_copies_per_call': {'MemcpyD2D': 881.0, 'MemcpyD2H': 3.0, 'MemcpyH2D': 2.0}, 'stream_sync_per_call': 3.0, 'trace': 'profiles/gpu_control_candidate/plugins/profile/2026_11_12_19_38_49/DESKTOP-NR1EJPR.trace.json.gz'}

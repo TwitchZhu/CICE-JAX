@@ -1,0 +1,32 @@
+[
+  {
+    "scenario": "step20",
+    "arrays": 134,
+    "exactly_equal": true,
+    "finite": true
+  },
+  {
+    "scenario": "no_ice",
+    "arrays": 134,
+    "exactly_equal": true,
+    "finite": true
+  },
+  {
+    "scenario": "dense_ice",
+    "arrays": 134,
+    "exactly_equal": true,
+    "finite": true
+  },
+  {
+    "scenario": "no_ice",
+    "arrays": 134,
+    "exactly_equal": true,
+    "finite": true
+  },
+  {
+    "scenario": "step20",
+    "arrays": 134,
+    "exactly_equal": true,
+    "finite": true
+  }
+]

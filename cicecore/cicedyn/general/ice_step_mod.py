@@ -48,6 +48,7 @@ DEBUG_REPLAY_ATMO_MATH = False
 PROFILE_PICARD_STEPS = None
 PICARD_BATCH_STOP = False
 THERM1_ACTIVE_CAPACITY = 0
+THERM1_GPU_CONTROL_FLOW = False
 RADIATION_BATCH_SIZE = 0
 THERM2_BATCH_JIT = False
 THERM2_REBIN_GUARD = False
@@ -271,7 +272,8 @@ def step_therm1(pytree, static, timing=None):
         "HDO_ocn", "H2_16O_ocn", "H2_18O_ocn", "dsnown",
     )
     if not options["profile_picard"] and not options["debug_model_ponds_inputs"]:
-        updates = _therm1_compiled(
+        advance = _therm1_gpu_control_compiled if THERM1_GPU_CONTROL_FLOW else _therm1_compiled
+        updates = advance(
             ice, flux, column, bgc, icep, grid, dimensions["physical_bounds"],
             tuple(sorted(tracers.items())), nilyr, nslyr, nfsd,
             tuple(sorted(options.items())),
@@ -476,6 +478,14 @@ def _therm1_compiled(ice, flux, column, bgc, icep, grid, bounds, tracers,
         ice, flux, column, bgc, icep, flattened, advanced,
         failed, aerosol_warning, valid, bounds, tracers,
         bool(options["snwgrain"]), field_names, parameters["puny"])
+
+
+_therm1_gpu_control_compiled = jax.jit(
+    _therm1_compiled.__wrapped__,
+    static_argnames=("bounds", "tracers", "nilyr", "nslyr", "nfsd", "options", "field_names"),
+    # Keep conditional predicates and loop control on the GPU when supported.
+    compiler_options={"xla_gpu_enable_command_buffer":
+                      "FUSION,CUBLAS,CUBLASLT,CUSTOM_CALL,CUDNN,WHILE,CONDITIONAL"})
 
 
 @jax.profiler.annotate_function

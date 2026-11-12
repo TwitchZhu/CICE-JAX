@@ -1,0 +1,11 @@
+{
+  "options": {
+    "xla_gpu_enable_command_buffer": "FUSION,CUBLAS,CUBLASLT,CUSTOM_CALL,CUDNN,WHILE,CONDITIONAL"
+  },
+  "matching_counts": [
+    0,
+    1,
+    8,
+    17
+  ]
+}
