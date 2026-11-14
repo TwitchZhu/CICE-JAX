@@ -1,0 +1,12 @@
+baseline {'lowering': 12.181648493977264, 'compile_or_load': 17.60944638500223, 'first_execution': 0.39196327800164}
+candidate {'lowering': 12.063288899022155, 'compile_or_load': 7.925543805002235, 'first_execution': 0.2846425070310943}
+Fields 134 differences [] median {'baseline': 0.0466661324899178, 'candidate': 0.03834574396023527}
+Replay checks passed
+2026-11-14 21:41:13.160357: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+2026-11-14 21:41:13.292893: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+2026-11-14 21:41:15.394613: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+2026-11-14 21:41:15.745447: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+{'mode': 'baseline', 'calls': 5, 'trace': 'profiles/baseline/plugins/profile/2026_11_14_21_41_16/DESKTOP-NR1EJPR.trace.json.gz', 'kernels_per_call': 4108.0, 'device_copies_per_call': {'MemcpyD2D': 881.0, 'MemcpyD2H': 76.0, 'MemcpyH2D': 2.0}, 'sync_per_call': 76.0}
+2026-11-14 21:41:18.360781: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+2026-11-14 21:41:18.703619: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
+{'mode': 'candidate', 'calls': 5, 'trace': 'profiles/candidate/plugins/profile/2026_11_14_21_41_19/DESKTOP-NR1EJPR.trace.json.gz', 'kernels_per_call': 3378.0, 'device_copies_per_call': {'MemcpyD2D': 881.0, 'MemcpyD2H': 43.0, 'MemcpyH2D': 2.0}, 'sync_per_call': 43.0}

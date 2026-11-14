@@ -1,0 +1,60 @@
+START candidate prime
+PASS candidate prime 246.09536866960758 {'completed': 'true', 'compilation_measured': 'true', 'wall_seconds': '299.653065', 'compile_seconds': '182.514116', 'run_seconds': '44.264399', 'output_seconds': '64.843697', 'initialization_seconds': '7.982837', 'profiler_control_seconds': '0.000000', 'finalize_seconds': '0.047956', 'other_seconds': '0.000061'}
+START baseline warm1
+PASS baseline warm1 227.31613222009784 {'completed': 'true', 'compilation_measured': 'true', 'wall_seconds': '162.385437', 'compile_seconds': '53.379346', 'run_seconds': '36.964028', 'output_seconds': '63.075040', 'initialization_seconds': '8.913205', 'profiler_control_seconds': '0.000000', 'finalize_seconds': '0.053731', 'other_seconds': '0.000087'}
+START candidate warm1
+PASS candidate warm1 215.61597485560924 {'completed': 'true', 'compilation_measured': 'true', 'wall_seconds': '150.107691', 'compile_seconds': '45.727095', 'run_seconds': '34.351757', 'output_seconds': '62.447046', 'initialization_seconds': '7.535907', 'profiler_control_seconds': '0.000000', 'finalize_seconds': '0.045822', 'other_seconds': '0.000064'}
+START candidate warm2
+PASS candidate warm2 212.64860856158813 {'completed': 'true', 'compilation_measured': 'true', 'wall_seconds': '150.848066', 'compile_seconds': '46.085298', 'run_seconds': '33.933455', 'output_seconds': '63.280751', 'initialization_seconds': '7.502733', 'profiler_control_seconds': '0.000000', 'finalize_seconds': '0.045770', 'other_seconds': '0.000060'}
+START baseline warm2
+PASS baseline warm2 226.67727529748402 {'completed': 'true', 'compilation_measured': 'true', 'wall_seconds': '159.697384', 'compile_seconds': '52.706422', 'run_seconds': '36.814894', 'output_seconds': '62.503289', 'initialization_seconds': '7.625028', 'profiler_control_seconds': '0.000000', 'finalize_seconds': '0.047692', 'other_seconds': '0.000059'}
+START baseline detailed
+PASS baseline detailed 255.045145126316 {'completed': 'true', 'compilation_measured': 'true', 'wall_seconds': '163.994906', 'compile_seconds': '52.729348', 'run_seconds': '40.302582', 'output_seconds': '62.797053', 'initialization_seconds': '8.008566', 'profiler_control_seconds': '0.000000', 'finalize_seconds': '0.157299', 'other_seconds': '0.000059'}
+START candidate detailed
+PASS candidate detailed 245.61405118870968 {'completed': 'true', 'compilation_measured': 'true', 'wall_seconds': '153.937731', 'compile_seconds': '45.953851', 'run_seconds': '37.421932', 'output_seconds': '62.908843', 'initialization_seconds': '7.491290', 'profiler_control_seconds': '0.000000', 'finalize_seconds': '0.161752', 'other_seconds': '0.000063'}
+{
+  "baseline_head": "1185003",
+  "ordinary_runs": 4,
+  "baseline": {
+    "labels": [
+      "warm1",
+      "warm2"
+    ],
+    "mean_step_ms": 226.99670375879094,
+    "gpu_mean_percent": 66.9100737100737,
+    "compile_seconds": 53.042884,
+    "run_seconds": 36.889461,
+    "output_seconds": 62.7891645,
+    "wall_seconds": 161.04141049999998
+  },
+  "candidate": {
+    "labels": [
+      "warm1",
+      "warm2"
+    ],
+    "mean_step_ms": 214.1322917085987,
+    "gpu_mean_percent": 67.87751831501832,
+    "compile_seconds": 45.9061965,
+    "run_seconds": 34.142606,
+    "output_seconds": 62.863898500000005,
+    "wall_seconds": 150.47787849999997
+  },
+  "loop_reduction_percent": 5.6672241654496025,
+  "run_reduction_percent": 7.446178191652075,
+  "pairs": [
+    {
+      "label": "warm1",
+      "baseline_ms": 227.31613222009784,
+      "candidate_ms": 215.61597485560924,
+      "reduction_percent": 5.1470862407424605
+    },
+    {
+      "label": "warm2",
+      "baseline_ms": 226.67727529748402,
+      "candidate_ms": 212.64860856158813,
+      "reduction_percent": 6.188828023226023
+    }
+  ],
+  "all_netcdf_comparisons_equal": true,
+  "all_output_sha256_equal": true
+}
