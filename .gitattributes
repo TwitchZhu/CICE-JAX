@@ -7,3 +7,4 @@ cases/gx3_5day_radiation/** -text
 cases/gx3_5day_therm2/** -text
 cases/gx3_5day_gpu_diagnosis/** -text
 cases/gx3_5day_picard/** -text
+cases/gx3_5day_matrix/** -text

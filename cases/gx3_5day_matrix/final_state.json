@@ -1,0 +1,9 @@
+{
+  "decision": "rejected; model restored to baseline",
+  "baseline_commit": "09f255c",
+  "candidate_source_sha256": "ac21a39135419f4b830afdb9ed8f07d5324a60770e500ee409b944054e652932",
+  "candidate_patch_sha256": "dfc1a64fc4ee678e5b63753065c1fee09dd0f91fc42bd08ec6acb277d7c0e545",
+  "restored_source_sha256": "f22f025e6d319e487f472f2659e969bffc64d2eee6d1966e08383fb3e25f8247",
+  "generated_launchers_removed": true,
+  "pushed": false
+}

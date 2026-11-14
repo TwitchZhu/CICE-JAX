@@ -1,0 +1,26 @@
+[
+  {
+    "mode": "baseline",
+    "calls": 5,
+    "trace": "profiles/baseline/plugins/profile/2026_11_14_10_16_51/DESKTOP-NR1EJPR.trace.json.gz",
+    "kernels_per_call": 4108.0,
+    "device_copies_per_call": {
+      "MemcpyD2D": 881.0,
+      "MemcpyD2H": 76.0,
+      "MemcpyH2D": 2.0
+    },
+    "sync_per_call": 76.0
+  },
+  {
+    "mode": "candidate",
+    "calls": 5,
+    "trace": "profiles/candidate/plugins/profile/2026_11_14_10_16_54/DESKTOP-NR1EJPR.trace.json.gz",
+    "kernels_per_call": 4042.0,
+    "device_copies_per_call": {
+      "MemcpyD2D": 881.0,
+      "MemcpyD2H": 76.0,
+      "MemcpyH2D": 2.0
+    },
+    "sync_per_call": 76.0
+  }
+]

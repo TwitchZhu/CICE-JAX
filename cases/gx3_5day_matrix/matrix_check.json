@@ -1,0 +1,746 @@
+[
+  {
+    "function": "matrix_elements_nosnow_melt",
+    "ice_layers": 1,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float32'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_nosnow_cold",
+    "ice_layers": 1,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float32'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_snow_melt",
+    "ice_layers": 1,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float32'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_snow_cold",
+    "ice_layers": 1,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float32'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_nosnow_melt",
+    "ice_layers": 7,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float32'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_nosnow_cold",
+    "ice_layers": 7,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float32'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_snow_melt",
+    "ice_layers": 7,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float32'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_snow_cold",
+    "ice_layers": 7,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float32'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_nosnow_melt",
+    "ice_layers": 4,
+    "snow_layers": 3,
+    "dtype": "<class 'jax.numpy.float32'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_nosnow_cold",
+    "ice_layers": 4,
+    "snow_layers": 3,
+    "dtype": "<class 'jax.numpy.float32'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_snow_melt",
+    "ice_layers": 4,
+    "snow_layers": 3,
+    "dtype": "<class 'jax.numpy.float32'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_snow_cold",
+    "ice_layers": 4,
+    "snow_layers": 3,
+    "dtype": "<class 'jax.numpy.float32'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_nosnow_melt",
+    "ice_layers": 1,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float64'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_nosnow_cold",
+    "ice_layers": 1,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float64'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_snow_melt",
+    "ice_layers": 1,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float64'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_snow_cold",
+    "ice_layers": 1,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float64'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_nosnow_melt",
+    "ice_layers": 7,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float64'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_nosnow_cold",
+    "ice_layers": 7,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float64'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_snow_melt",
+    "ice_layers": 7,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float64'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_snow_cold",
+    "ice_layers": 7,
+    "snow_layers": 1,
+    "dtype": "<class 'jax.numpy.float64'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_nosnow_melt",
+    "ice_layers": 4,
+    "snow_layers": 3,
+    "dtype": "<class 'jax.numpy.float64'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_nosnow_cold",
+    "ice_layers": 4,
+    "snow_layers": 3,
+    "dtype": "<class 'jax.numpy.float64'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_snow_melt",
+    "ice_layers": 4,
+    "snow_layers": 3,
+    "dtype": "<class 'jax.numpy.float64'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  },
+  {
+    "function": "matrix_elements_snow_cold",
+    "ice_layers": 4,
+    "snow_layers": 3,
+    "dtype": "<class 'jax.numpy.float64'>",
+    "platform": "gpu",
+    "diagonal_differences": [
+      {
+        "diagonal": 0,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 1,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 2,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      },
+      {
+        "diagonal": 3,
+        "exactly_equal": true,
+        "max_abs": 0.0
+      }
+    ],
+    "matrices_within_8eps": true,
+    "tangent_within_tolerance": true
+  }
+]
