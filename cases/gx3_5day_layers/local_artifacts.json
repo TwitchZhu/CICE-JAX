@@ -1,0 +1,46 @@
+[
+  {
+    "path": "archive/baseline.hlo.txt.gz",
+    "bytes": 1981353,
+    "sha256": "2b570c069e39c7157f5f63a9180cb03771ec3fbd3d92a3ed46ac2995a3822782",
+    "uncompressed_bytes": 38847994,
+    "uncompressed_sha256": "ff18b482a69c5913f3fb5560bdb92a40b550b9d4eb99988f849805bfe925e7bc"
+  },
+  {
+    "path": "archive/candidate.hlo.txt.gz",
+    "bytes": 1800525,
+    "sha256": "c91b66de33d8e09d3584c34d233d8980f16e21eb9f155808452b0a44d428ce71",
+    "uncompressed_bytes": 34484401,
+    "uncompressed_sha256": "888b71f5b0b53dfed2b8f2ee52b31462f09ccefbf92eee4c293d048b2f4d1732"
+  },
+  {
+    "path": "profiles/baseline/plugins/profile/2026_11_15_13_04_55/DESKTOP-NR1EJPR.trace.json.gz",
+    "bytes": 655533,
+    "sha256": "839365a2f8eb6a967fe3b5e72a45bd670da8d7aedac8f4a749d0d14e42dd20bc"
+  },
+  {
+    "path": "profiles/baseline/plugins/profile/2026_11_15_13_04_55/DESKTOP-NR1EJPR.xplane.pb",
+    "bytes": 67895328,
+    "sha256": "4a2854d275a4441e8fe5bc58aef374c01840c81584ea0dcfc1c554874ed07fc5"
+  },
+  {
+    "path": "profiles/candidate/plugins/profile/2026_11_15_13_04_57/DESKTOP-NR1EJPR.trace.json.gz",
+    "bytes": 640474,
+    "sha256": "4c4ec95653f36af0bfb0b34216ba4ee71ad5eb821fe7dbed27ce566abaf88ed0"
+  },
+  {
+    "path": "profiles/candidate/plugins/profile/2026_11_15_13_04_57/DESKTOP-NR1EJPR.xplane.pb",
+    "bytes": 67782577,
+    "sha256": "aaadce8b33a7fb223e0814041034c29432476f2704224994a8adb3f43d4ecd97"
+  },
+  {
+    "path": "profiles/primer/plugins/profile/2026_11_15_13_04_54/DESKTOP-NR1EJPR.trace.json.gz",
+    "bytes": 15159,
+    "sha256": "65198856706b5a3710dca4ef2dc9dc9848e0fb0603d6c8325ad526dddb5dd258"
+  },
+  {
+    "path": "profiles/primer/plugins/profile/2026_11_15_13_04_54/DESKTOP-NR1EJPR.xplane.pb",
+    "bytes": 64974745,
+    "sha256": "7e3d109a83cc46d707ece18573102bd454226c5c39f69277d3c4e7412aef8ffc"
+  }
+]
