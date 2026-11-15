@@ -1,0 +1,20 @@
+[
+  {
+    "mode": "baseline",
+    "calls": 5,
+    "kernels_per_call": 1398.0,
+    "copies_per_call": {
+      "MemcpyD2H": 1.0
+    },
+    "sync_per_call": 1.0
+  },
+  {
+    "mode": "candidate",
+    "calls": 5,
+    "kernels_per_call": 1052.0,
+    "copies_per_call": {
+      "MemcpyD2H": 1.0
+    },
+    "sync_per_call": 1.0
+  }
+]

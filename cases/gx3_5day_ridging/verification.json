@@ -1,0 +1,19 @@
+{
+  "completed_runs": 8,
+  "steps_each": 120,
+  "output_files_each": 3,
+  "variables_each": 241,
+  "output_sha256_equal": true,
+  "netcdf_variables_equal": true,
+  "source_hashes_match": true,
+  "baseline_overrides_verified": true,
+  "only_ridge_shift_changed": true,
+  "stable_window_compile_and_output_zero": true,
+  "snapshot_checks": 5,
+  "tracer_scenarios": 24,
+  "regression_tests_passed": 34,
+  "jinsi_verified": false,
+  "gx1_verified": false,
+  "ninety_days_verified": false,
+  "full_model_gradients_verified": false
+}

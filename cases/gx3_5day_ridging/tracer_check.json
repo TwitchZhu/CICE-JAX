@@ -1,0 +1,218 @@
+[
+  {
+    "scheme": 0,
+    "optional_defaults": false,
+    "scenario": "normal",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 0,
+    "optional_defaults": false,
+    "scenario": "no_snow",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 0,
+    "optional_defaults": false,
+    "scenario": "empty",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 0,
+    "optional_defaults": false,
+    "scenario": "zero_parent",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 0,
+    "optional_defaults": false,
+    "scenario": "no_closing",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 0,
+    "optional_defaults": false,
+    "scenario": "float32",
+    "equal": false,
+    "max_abs": 4.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 0,
+    "optional_defaults": true,
+    "scenario": "normal",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 0,
+    "optional_defaults": true,
+    "scenario": "no_snow",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 0,
+    "optional_defaults": true,
+    "scenario": "empty",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 0,
+    "optional_defaults": true,
+    "scenario": "zero_parent",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 0,
+    "optional_defaults": true,
+    "scenario": "no_closing",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 0,
+    "optional_defaults": true,
+    "scenario": "float32",
+    "equal": false,
+    "max_abs": 4.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 1,
+    "optional_defaults": false,
+    "scenario": "normal",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 1,
+    "optional_defaults": false,
+    "scenario": "no_snow",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 1,
+    "optional_defaults": false,
+    "scenario": "empty",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 1,
+    "optional_defaults": false,
+    "scenario": "zero_parent",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 1,
+    "optional_defaults": false,
+    "scenario": "no_closing",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 1,
+    "optional_defaults": false,
+    "scenario": "float32",
+    "equal": false,
+    "max_abs": 8.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 1,
+    "optional_defaults": true,
+    "scenario": "normal",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 1,
+    "optional_defaults": true,
+    "scenario": "no_snow",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 1,
+    "optional_defaults": true,
+    "scenario": "empty",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 1,
+    "optional_defaults": true,
+    "scenario": "zero_parent",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 1,
+    "optional_defaults": true,
+    "scenario": "no_closing",
+    "equal": true,
+    "max_abs": 0.0,
+    "finite": true,
+    "failure_equal": true
+  },
+  {
+    "scheme": 1,
+    "optional_defaults": true,
+    "scenario": "float32",
+    "equal": false,
+    "max_abs": 8.0,
+    "finite": true,
+    "failure_equal": true
+  }
+]

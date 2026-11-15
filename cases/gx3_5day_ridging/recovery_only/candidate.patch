@@ -1,0 +1,89 @@
+diff --git a/icepack/columnphysics/icepack_mechred.py b/icepack/columnphysics/icepack_mechred.py
+index 302b391..7cdfdd0 100644
+--- a/icepack/columnphysics/icepack_mechred.py
++++ b/icepack/columnphysics/icepack_mechred.py
+@@ -321,48 +321,42 @@ def ridge_shift(dt, hin_max, fields, layout, flags, options, parameters,
+                     work = jnp.zeros_like(work)
+             atrcrn = atrcrn.at[it].add(work)
+ 
+-    # Recover intensive tracers after all source categories have shifted.
+-    for nr in range(ncat):
+-        for it in range(ntrcr):
+-            amount = atrcrn[it, nr]
+-            if layout["trcr_depend"][it] == 0:
+-                value = jnp.where(aicen[nr] > puny,
+-                                  amount / jnp.where(aicen[nr] > puny,
+-                                                     aicen[nr], 1.0), 0.0)
+-                if it == int(flags["nt_Tsfc"]):
+-                    value = jnp.where(aicen[nr] > puny, value, fields["Tf"])
+-            else:
+-                value = jnp.zeros_like(amount)
+-                for carrier in (base[it][0] * aicen[nr],
+-                                base[it][1] * vicen[nr],
+-                                base[it][2] * vsnon[nr]):
+-                    value = jnp.where(carrier > 0.0,
+-                                      amount / jnp.where(carrier > 0.0,
+-                                                         carrier, 1.0), value)
+-                for layer in range(strata_count[it]):
+-                    parent = trcrn[strata[it][layer], nr]
+-                    value = jnp.where(parent > 0.0,
+-                                      value / jnp.where(parent > 0.0,
+-                                                        parent, 1.0), 0.0)
+-            trcrn = trcrn.at[it, nr].set(value)
+-        if bool(flags["tr_brine"]):
+-            slot = int(flags["nt_fbri"])
+-            trcrn = trcrn.at[slot, nr].set(jnp.where(
+-                vicen[nr] <= 0.0, 1.0, trcrn[slot, nr]))
+-        if str(options["snwredist"]).startswith("ITD"):
+-            for k in range(int(options["nslyr"])):
+-                slot = int(flags["nt_rhos"]) + k
+-                trcrn = trcrn.at[slot, nr].set(jnp.where(
+-                    vsnon[nr] <= 0.0, parameters["rhosnew"],
+-                    trcrn[slot, nr]))
+-        if bool(options["snwgrain"]):
+-            for k in range(int(options["nslyr"])):
+-                for slot, default in (
+-                    (int(flags["nt_rsnw"]) + k, parameters["rsnw_fall"]),
+-                    (int(flags["nt_smice"]) + k, parameters["rhos"]),
+-                ):
+-                    trcrn = trcrn.at[slot, nr].set(jnp.where(
+-                        vsnon[nr] <= 0.0, default, trcrn[slot, nr]))
++    # Categories are independent here; keep tracer order so stratified tracers
++    # read the same already-recovered parents as the scalar category loop.
++    for it in range(ntrcr):
++        amount = atrcrn[it]
++        if layout["trcr_depend"][it] == 0:
++            value = jnp.where(aicen > puny,
++                              amount / jnp.where(aicen > puny, aicen, 1.0), 0.0)
++            if it == int(flags["nt_Tsfc"]):
++                value = jnp.where(aicen > puny, value, fields["Tf"])
++        else:
++            value = jnp.zeros_like(amount)
++            for carrier in (base[it][0] * aicen,
++                            base[it][1] * vicen,
++                            base[it][2] * vsnon):
++                value = jnp.where(carrier > 0.0,
++                                  amount / jnp.where(carrier > 0.0, carrier, 1.0), value)
++            for layer in range(strata_count[it]):
++                parent = trcrn[strata[it][layer]]
++                value = jnp.where(parent > 0.0,
++                                  value / jnp.where(parent > 0.0, parent, 1.0), 0.0)
++        trcrn = trcrn.at[it].set(value)
++    if bool(flags["tr_brine"]):
++        slot = int(flags["nt_fbri"])
++        trcrn = trcrn.at[slot].set(jnp.where(vicen <= 0.0, 1.0, trcrn[slot]))
++    if str(options["snwredist"]).startswith("ITD"):
++        for k in range(int(options["nslyr"])):
++            slot = int(flags["nt_rhos"]) + k
++            trcrn = trcrn.at[slot].set(jnp.where(
++                vsnon <= 0.0, parameters["rhosnew"], trcrn[slot]))
++    if bool(options["snwgrain"]):
++        for k in range(int(options["nslyr"])):
++            for slot, default in (
++                (int(flags["nt_rsnw"]) + k, parameters["rsnw_fall"]),
++                (int(flags["nt_smice"]) + k, parameters["rhos"]),
++            ):
++                trcrn = trcrn.at[slot].set(jnp.where(vsnon <= 0.0, default, trcrn[slot]))
+ 
+     result = dict(fields)
+     result.update({"aicen": aicen, "vicen": vicen, "vsnon": vsnon,

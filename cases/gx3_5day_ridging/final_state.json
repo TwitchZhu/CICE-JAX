@@ -1,0 +1,9 @@
+{
+  "decision": "retain",
+  "baseline_commit": "629eaa4",
+  "candidate_source_sha256": "c58af2b85eda35dfbf8dc10f36c0bf3b9fec3aa97188227c749a115e52b6fc1a",
+  "final_source_sha256": "c58af2b85eda35dfbf8dc10f36c0bf3b9fec3aa97188227c749a115e52b6fc1a",
+  "candidate_patch_sha256": "f44f9fb855009e5b419bb548ababfa27bb7d5788a9381177294848303d4eebae",
+  "generated_launchers_removed": true,
+  "pushed": false
+}
