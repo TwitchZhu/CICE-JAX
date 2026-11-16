@@ -632,39 +632,64 @@ def _physics_prepare_compiled(pytree, config):
 
 
 def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, timing=None):
-    """One model step; physical subroutines will consume and return a pytree.
+    """Advance one physics step, updating and returning the pytree in this order.
 
-    Fortran order: boundary restoration; diagnostic reset; step_prep;
-    radiation preparation; thermodynamics and BGC; state update; wave;
-    ndtd dynamics/ridging/state updates; snow/state update; radiation;
-    coupling_prep; scale_factor halo; diagnostics/history/restart output.
-    History and restart I/O run on the host; optional debug checkpoints
-    use JAX callbacks to print the state at the same places as Fortran.
+    Optional processes run only when enabled by their configuration:
+      0. Entry debug records
+      1. Boundary ice restoration
+      2. Diagnostic reset, initial-state snapshots, and wind preparation
+      3. Radiation preparation -> 4. therm1 -> 5. BGC -> 6. therm2
+      7. Aggregate post-thermodynamic state and tendencies
+      8. Wave fracture
+      9. Repeat ndtd times: horizontal dynamics/transport -> ridging -> state update
+     10. Advanced snow physics and state update
+     11. Radiation -> 12. Coupling preparation -> 13. Shortwave-factor halos
+
+    Each pytree assignment passes updated state arrays to the next stage.
+    static holds configuration, grid layout, and this step's calendar values;
+    this function does not advance the calendar. Python dispatches the stages,
+    whose implementations use their own JIT/vmap transformations.
+    debug_ice, _diagnostic_snapshot, progress, and record_stage provide optional
+    debugging, logging, and timing, which may synchronize or read back device data.
+
+    After this returns, CICE_Run checks failures, computes diagnostics, accumulates
+    and writes history, writes restart files, advances the calendar, and prepares
+    forcing for the next step. Those operations are outside ice_step.
     """
     flags = static["icepack_tracers"]
     parameters = static["icepack_parameters"]
     calendar = static["ice_calendar"]
     dt = calendar["dt"]
     dt_dyn = calendar["dt_dyn"]
+
+    # ---- 0. Entry records: optional snapshots for comparisons between stages. ----
     stage_started = time.perf_counter()
     write_step_entry(pytree, static)
     pytree = ice_diagnostics.debug_ice(pytree, static, "beginning time step")
 
-    # Restoring on grid boundaries.
+    # ---- 1. Restore nonperiodic boundary ice toward its initial reference state. ----
+    # This is physical restoration; stage 13 instead fills neighboring halo values.
     if bool(static["ice_init"]["restore_ice"]):
         pytree = ice_restoring.ice_HaloRestore(pytree, static)
 
-    # Initialize diagnostics and save initial state values.
+    # ---- 2. Reset diagnostics and thermodynamic/BGC accumulators; save initial ice. ----
+    # _physics_prepare_compiled calls init_mass_diags -> init_history_therm
+    # -> init_history_bgc -> step_prep, which also interpolates wind to T cells.
     prepare_config = tuple((name, tuple(sorted(static[name].items()))) for name in (
         "ice_domain_size", "ice_domain", "ice_init", "icepack_parameters", "icepack_tracers"))
     updates = _physics_prepare_compiled(pytree, prepare_config)
+    # Merge changed fields; dictionary updates do not download the device arrays.
     state = dict(pytree["state"])
     for name, changes in updates["state"].items():
         state[name] = {**state[name], **changes}
     pytree = {**pytree, "state": state}
     ice_timers.record_stage(timing, "physics.prepare", stage_started, pytree)
     step_number = int(calendar["istep1"])
+
+    # ---- 3-6. Skip this block for ktherm < 0; stage 7 still runs. ----
     if int(parameters["ktherm"]) >= 0:
+        # 3. With calc_Tsfc, scale saved radiation by current incoming shortwave
+        #    for therm1. The full radiation calculation follows at stage 11.
         stage_started = time.perf_counter()
         if bool(parameters["calc_Tsfc"]):
             pytree = ice_step_mod.prep_radiation(pytree, static)
@@ -673,6 +698,9 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
         if diagnose:
             _diagnostic_snapshot(pytree, progress, step_number,
                                  "prep_done", step_start)
+
+        # 4. Advance vertical ice/snow thermodynamics by thickness category:
+        #    temperature/enthalpy, growth/melt, and fluxes, as configured by tracers.
         if progress is not None:
             progress.write("  entering step_therm1\n")
             progress.flush()
@@ -683,6 +711,9 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
             _diagnostic_snapshot(pytree, progress, step_number,
                                  "therm1_done", step_start)
         pytree = ice_diagnostics.debug_ice(pytree, static, "post step_therm1")
+
+        # 5. Advance brine/BGC processes using the updated therm1 column state.
+        #    This call returns the unchanged state when the relevant options are off.
         stage_started = time.perf_counter()
         pytree = ice_step_mod.biogeochemistry(pytree, static)
         ice_timers.record_stage(timing, "physics.bgc", stage_started, pytree)
@@ -690,6 +721,9 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
             _diagnostic_snapshot(pytree, progress, step_number,
                                  "bgc_done", step_start)
         pytree = ice_diagnostics.debug_ice(pytree, static, "post biogeochemistry")
+
+        # 6. Redistribute thickness categories after thermodynamics, including
+        #    new ice and lateral melt; this is the second thermodynamic stage.
         if progress is not None:
             progress.write("  entering step_therm2\n")
             progress.flush()
@@ -701,7 +735,8 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
                                  "therm2_done", step_start)
         pytree = ice_diagnostics.debug_ice(pytree, static, "post step_therm2")
 
-    # Clean up and update thermodynamic tendency diagnostics.
+    # ---- 7. Update category halos and aggregate ice area, volume, and tracers. ----
+    # Record thermodynamic tendencies over the full timestep dt.
     stage_started = time.perf_counter()
     pytree = ice_step_mod.update_state(
         pytree, static, dt=dt, offset=dt, tendency="thermo"
@@ -711,13 +746,19 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
         _diagnostic_snapshot(pytree, progress, step_number,
                              "thermo_update_done", step_start)
 
-    # Wave fracture is outside dynamics subcycling.
+    # ---- 8. Wave fracture updates floe sizes when tr_fsd and wave_spec are on. ----
+    # Called once per full timestep, outside dynamics subcycling.
     if bool(flags["tr_fsd"]) and bool(parameters["wave_spec"]):
         stage_started = time.perf_counter()
         pytree = ice_step_mod.step_dyn_wave(pytree, static)
         ice_timers.record_stage(timing, "physics.wave", stage_started, pytree)
 
+    # ---- 9. Repeat the complete sequence 9a -> 9b -> 9c for ndtd substeps. ----
+    # Each uses dt_dyn; ndtd is distinct from the EVP solver's internal iterations.
     for _ in range(int(calendar["ndtd"])):
+        # 9a. Select EVP/EAP/VP with kdyn, process ocean stress, then transport
+        #     ice area, volume, and tracers using the configured advection scheme.
+        #     For kdyn <= 0, transport can still use the existing velocity.
         if progress is not None:
             progress.write("  entering step_dyn_horiz\n")
             progress.flush()
@@ -725,28 +766,36 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
         pytree = ice_step_mod.step_dyn_horiz(pytree, static, timing=timing)
         ice_timers.record_stage(timing, "physics.horizontal", stage_started, pytree)
         pytree = ice_diagnostics.debug_ice(pytree, static, "post step_dyn_horiz")
+
+        # 9b. With kridge > 0, mechanically redistribute ice among categories.
         if int(static["ice_dyn_shared"]["kridge"]) > 0:
             stage_started = time.perf_counter()
             pytree = ice_step_mod.step_dyn_ridge(pytree, static, timing=timing)
             ice_timers.record_stage(timing, "physics.ridge", stage_started, pytree)
         pytree = ice_diagnostics.debug_ice(pytree, static, "post step_dyn_ridge")
+
+        # 9c. Update halos, aggregate state, and record tendencies after each substep.
         stage_started = time.perf_counter()
         pytree = ice_step_mod.update_state(
             pytree, static, dt=dt_dyn, offset=0.0, tendency="dynamics"
         )
         ice_timers.record_stage(timing, "physics.update_dynamics", stage_started, pytree)
+    # The remaining stages run once per full timestep, after dynamics subcycling.
     pytree = ice_diagnostics.debug_ice(pytree, static, "post dynamics")
     if diagnose:
         _diagnostic_snapshot(pytree, progress, step_number,
                              "dynamics_done", step_start)
 
-    # Advanced snow physics may change area/volume, so update once more.
+    # ---- 10. Advanced snow physics may change ice/snow state; update it again. ----
+    # No tendency is specified, so stages 7/9c do not receive duplicate increments.
     if bool(flags["tr_snow"]):
         stage_started = time.perf_counter()
         pytree = ice_step_mod.step_snow(pytree, static)
         pytree = ice_step_mod.update_state(pytree, static, dt=dt)
         ice_timers.record_stage(timing, "physics.snow", stage_started, pytree)
 
+    # ---- 11. Recompute radiation from this step's updated ice/snow state. ----
+    # Albedo, absorption, and transmission feed coupling and next-step preparation.
     if int(parameters["ktherm"]) >= 0:
         if progress is not None:
             progress.write("  entering step_radiation and coupling\n")
@@ -755,6 +804,10 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
         pytree = ice_step_mod.step_radiation(pytree, static)
         ice_timers.record_stage(timing, "physics.radiation", stage_started, pytree)
     pytree = ice_diagnostics.debug_ice(pytree, static, "post step_radiation")
+
+    # ---- 12. Aggregate area-weighted albedo and atmosphere/ocean exchange fluxes. ----
+    # coupling_prep also advances the internal mixed layer when oceanmixed_ice is on.
+    # Reading atmospheric/ocean forcing for the next step occurs in CICE_Run.
     stage_started = time.perf_counter()
     pytree = coupling_prep(pytree, static)
     ice_timers.record_stage(timing, "physics.coupling", stage_started, pytree)
@@ -763,7 +816,8 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
         _diagnostic_snapshot(pytree, progress, step_number,
                              "radiation_coupling_done", step_start)
 
-    # The next step's shortwave scaling needs the T-cell scalar ghosts.
+    # ---- 13. Fill T-cell halos of the shortwave scale_factor for prep_radiation. ----
+    # Outer-loop diagnostics and output follow after this function returns.
     stage_started = time.perf_counter()
     state = dict(pytree["state"])
     flux = dict(state["ice_flux"])
