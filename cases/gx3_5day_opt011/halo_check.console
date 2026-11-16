@@ -1,0 +1,3 @@
+30 {'baseline': 3.821780497673899, 'candidate': 0.1804875209927559}
+50 {'baseline': 3.4089965047314763, 'candidate': 0.1760635059326887}
+PASS 45 boundary/shape cases

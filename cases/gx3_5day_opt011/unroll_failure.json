@@ -1,0 +1,18 @@
+{
+  "accepted": false,
+  "change": "Replace therm1 lax.map with lax.scan(unroll=2)",
+  "command": "python cases/gx3_5day_opt011/check_snapshot.py",
+  "process_result": "Native segmentation fault; shell command exit code 1",
+  "last_completed_check": "Step 30: all 134 outputs equal, paired timings recorded",
+  "incomplete_checks": ["step 50", "no ice", "dense ice", "replay"],
+  "attribution": "The paired process failed after step 30 and before the step 50 result. The exact failing operation and runtime/compiler cause were not isolated.",
+  "compile_or_load_seconds": 656.3700584630133,
+  "memory_observation": {
+    "elapsed": "08:51",
+    "python_rss_kib": 6787144,
+    "wsl_available_mib": 274,
+    "wsl_swap_used_mib": 1894,
+    "note": "One observation during compilation, not a measured peak."
+  },
+  "restored_source": "icepack/columnphysics/icepack_therm_vertical.py"
+}

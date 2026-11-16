@@ -821,14 +821,23 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
     stage_started = time.perf_counter()
     state = dict(pytree["state"])
     flux = dict(state["ice_flux"])
-    flux["scale_factor"] = ice_halo_update_center_jax(
-        flux["scale_factor"], static, pytree["constants"]["ice_boundary"]["iglob"]
+    halo_config = tuple((name, tuple(sorted(static[name].items()))) for name in (
+        "ice_domain_size", "ice_domain"))
+    flux["scale_factor"] = _scale_factor_halo_compiled(
+        flux["scale_factor"], halo_config, pytree["constants"]["ice_boundary"]["iglob"]
     )
     state["ice_flux"] = flux
     pytree = dict(pytree)
     pytree["state"] = state
     ice_timers.record_stage(timing, "physics.final_halo", stage_started, pytree)
     return pytree
+
+
+@partial(jax.jit, static_argnames=("config",))
+def _scale_factor_halo_compiled(array, config, iglob):
+    # Fuse edge copies without including the changing calendar in the JIT cache key.
+    static = {name: dict(values) for name, values in config}
+    return ice_halo_update_center_jax(array, static, iglob)
 
 
 @jax.profiler.annotate_function

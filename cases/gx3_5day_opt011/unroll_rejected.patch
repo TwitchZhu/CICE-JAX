@@ -1,0 +1,19 @@
+diff --git a/icepack/columnphysics/icepack_therm_vertical.py b/icepack/columnphysics/icepack_therm_vertical.py
+index df7af78..394a973 100644
+--- a/icepack/columnphysics/icepack_therm_vertical.py
++++ b/icepack/columnphysics/icepack_therm_vertical.py
+@@ -914,9 +914,11 @@ def _icepack_step_therm1_batch(dt, yday, fields, options, parameters,
+     background = jax.vmap(lambda cell: _icepack_step_therm1(
+         dt, yday, cell, background_options, parameters, floe_rad_c, floe_binwidth),
+         axis_name=axis_name)
+-    updated = lax.map(
+-        lambda item: lax.cond(item[0] * capacity < count, advance, background, item[1]),
+-        (jnp.arange(groups), selected))
++    # Process two batches per loop iteration to reduce host loop-control feedback.
++    _, updated = lax.scan(
++        lambda carry, item: (carry, lax.cond(
++            item[0] * capacity < count, advance, background, item[1])),
++        None, (jnp.arange(groups), selected), unroll=2)
+     # Padded entries use an out-of-bounds target so they cannot overwrite cell 0.
+     targets = jnp.where(jnp.arange(groups * capacity) < size, indices, size)
+     return jax.tree.map(

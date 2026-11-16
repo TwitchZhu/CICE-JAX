@@ -1,0 +1,31 @@
+diff --git a/cicecore/drivers/standalone/cice/CICE_RunMod.py b/cicecore/drivers/standalone/cice/CICE_RunMod.py
+index eea3517..4ec0dec 100644
+--- a/cicecore/drivers/standalone/cice/CICE_RunMod.py
++++ b/cicecore/drivers/standalone/cice/CICE_RunMod.py
+@@ -821,8 +821,10 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
+     stage_started = time.perf_counter()
+     state = dict(pytree["state"])
+     flux = dict(state["ice_flux"])
+-    flux["scale_factor"] = ice_halo_update_center_jax(
+-        flux["scale_factor"], static, pytree["constants"]["ice_boundary"]["iglob"]
++    halo_config = tuple((name, tuple(sorted(static[name].items()))) for name in (
++        "ice_domain_size", "ice_domain"))
++    flux["scale_factor"] = _scale_factor_halo_compiled(
++        flux["scale_factor"], halo_config, pytree["constants"]["ice_boundary"]["iglob"]
+     )
+     state["ice_flux"] = flux
+     pytree = dict(pytree)
+@@ -831,6 +833,13 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
+     return pytree
+ 
+ 
++@partial(jax.jit, static_argnames=("config",))
++def _scale_factor_halo_compiled(array, config, iglob):
++    # Fuse edge copies without including the changing calendar in the JIT cache key.
++    static = {name: dict(values) for name, values in config}
++    return ice_halo_update_center_jax(array, static, iglob)
++
++
+ @jax.profiler.annotate_function
+ def coupling_prep(pytree, static):
+     """Prepare area-weighted albedo and fluxes for atmosphere/ocean coupling.
