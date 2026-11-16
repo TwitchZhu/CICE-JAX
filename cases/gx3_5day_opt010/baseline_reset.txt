@@ -1,0 +1,112 @@
+def init_history_dyn(pytree=None, static=None):
+    """Initialize dynamic fields written to history files.
+
+    authors: William H. Lipscomb, LANL
+             Elizabeth C. Hunke, LANL
+    """
+    if pytree is not None:
+        state = dict(pytree["state"])
+        flux = dict(state["ice_flux"])
+        ice = dict(state["ice_state"])
+        flags = static["icepack_tracers"]
+
+        for name in (
+            "sig1", "sig2", "taubxU", "taubyU", "strocnxU", "strocnyU",
+            "strairxU", "strairyU", "strtltxU", "strtltyU", "strintxU",
+            "strintyU", "dardg1dt", "dardg2dt", "dvirdgdt", "opening",
+            "fmU", "ardgn", "vrdgn", "aparticn", "aredistn", "vredistn",
+            "dardg1ndt", "dardg2ndt", "dvirdgndt", "araftn", "vraftn",
+        ):
+            flux[name] = jnp.zeros_like(flux[name])
+        for name in ("divu", "shear", "vort", "strength"):
+            ice[name] = jnp.zeros_like(ice[name])
+        flux["daidtd"] = ice["aice"]
+        flux["dvidtd"] = ice["vice"]
+        flux["dvsdtd"] = ice["vsno"]
+        if bool(flags["tr_iage"]):
+            flux["dagedtd"] = ice["trcr"][:, :, int(flags["nt_iage"])]
+        flux["krdgn"] = jnp.ones_like(flux["krdgn"])
+
+        if static["ice_dyn_shared"]["grid_ice"] in ("C", "CD"):
+            for name in (
+                "taubxE", "taubyE", "strocnxE", "strocnyE", "strairxE",
+                "strairyE", "strtltxE", "strtltyE", "strintxE", "strintyE",
+                "fmE", "TbE", "taubxN", "taubyN", "strocnxN", "strocnyN",
+                "strairxN", "strairyN", "strtltxN", "strtltyN", "strintxN",
+                "strintyN", "fmN", "TbN",
+            ):
+                flux[name] = jnp.zeros_like(flux[name])
+
+        state["ice_flux"] = flux
+        state["ice_state"] = ice
+        result = dict(pytree)
+        result["state"] = state
+        return result
+
+    tr_iage = bool(icepack_tracers.tr_iage)
+    nt_iage = int(icepack_tracers.nt_iage)
+
+    sig1[...] = c0
+    sig2[...] = c0
+    ice_state.divu[...] = c0
+    ice_state.shear[...] = c0
+    ice_state.vort[...] = c0
+    taubxU[...] = c0
+    taubyU[...] = c0
+    ice_state.strength[...] = c0
+    strocnxU[...] = c0
+    strocnyU[...] = c0
+    strairxU[...] = c0
+    strairyU[...] = c0
+    strtltxU[...] = c0
+    strtltyU[...] = c0
+    strintxU[...] = c0
+    strintyU[...] = c0
+    dardg1dt[...] = c0
+    dardg2dt[...] = c0
+    dvirdgdt[...] = c0
+    opening[...] = c0
+    daidtd[...] = ice_state.aice  # temporary initial area
+    dvidtd[...] = ice_state.vice  # temporary initial volume
+    dvsdtd[...] = ice_state.vsno  # temporary initial volume
+    if tr_iage:
+        dagedtd[...] = ice_state.trcr[:, :, nt_iage]  # temporary initial age
+    fmU[...] = c0
+    ardgn[...] = c0
+    vrdgn[...] = c0
+    krdgn[...] = c1
+    aparticn[...] = c0
+    aredistn[...] = c0
+    vredistn[...] = c0
+    dardg1ndt[...] = c0
+    dardg2ndt[...] = c0
+    dvirdgndt[...] = c0
+    araftn[...] = c0
+    vraftn[...] = c0
+
+    grid_ice = str(ice_init.grid_ice).strip()
+    if grid_ice == "CD" or grid_ice == "C":
+        taubxE[...] = c0
+        taubyE[...] = c0
+        strocnxE[...] = c0
+        strocnyE[...] = c0
+        strairxE[...] = c0
+        strairyE[...] = c0
+        strtltxE[...] = c0
+        strtltyE[...] = c0
+        strintxE[...] = c0
+        strintyE[...] = c0
+        fmE[...] = c0
+        taubxN[...] = c0
+        taubyN[...] = c0
+        strocnxN[...] = c0
+        strocnyN[...] = c0
+        strairxN[...] = c0
+        strairyN[...] = c0
+        strtltxN[...] = c0
+        strtltyN[...] = c0
+        strintxN[...] = c0
+        strintyN[...] = c0
+        fmN[...] = c0
+
+

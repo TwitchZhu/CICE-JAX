@@ -1,0 +1,25 @@
+diff --git a/icepack/columnphysics/icepack_therm_vertical.py b/icepack/columnphysics/icepack_therm_vertical.py
+index df7af78..a5c4dbd 100644
+--- a/icepack/columnphysics/icepack_therm_vertical.py
++++ b/icepack/columnphysics/icepack_therm_vertical.py
+@@ -914,10 +914,17 @@ def _icepack_step_therm1_batch(dt, yday, fields, options, parameters,
+     background = jax.vmap(lambda cell: _icepack_step_therm1(
+         dt, yday, cell, background_options, parameters, floe_rad_c, floe_binwidth),
+         axis_name=axis_name)
++    # Run the no-vertical path once; empty batches reuse these common updates.
++    background_values = jax.tree.map(
++        lambda value: value[indices].reshape((groups, capacity) + value.shape[1:]),
++        background(fields))
+     updated = lax.map(
+-        lambda item: lax.cond(item[0] * capacity < count, advance, background, item[1]),
+-        (jnp.arange(groups), selected))
+-    # Padded entries use an out-of-bounds target so they cannot overwrite cell 0.
++        lambda item: lax.cond(
++            item[0] * capacity < count,
++            lambda values: advance(values[0]), lambda values: values[1],
++            (item[1], item[2])),
++        (jnp.arange(groups), selected, background_values))
++    # Padded entries cannot overwrite real cells.
+     targets = jnp.where(jnp.arange(groups * capacity) < size, indices, size)
+     return jax.tree.map(
+         lambda value: jnp.zeros((size,) + value.shape[2:], dtype=value.dtype).at[targets].set(

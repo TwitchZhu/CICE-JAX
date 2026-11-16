@@ -1,0 +1,606 @@
+[
+  {
+    "label": "reset_baseline1_retry",
+    "options": {
+      "label": "reset_baseline1_retry",
+      "therm1": 4096,
+      "radiation": 16384,
+      "capture": false,
+      "profile": false,
+      "detailed": false,
+      "original_batch": false,
+      "original_reset": true
+    },
+    "total": "TIMING_TOTAL completed=true compilation_measured=true wall_seconds=149.420496 compile_seconds=41.538219 run_seconds=32.907488 output_seconds=66.660560 initialization_seconds=8.267300 profiler_control_seconds=0.000000 finalize_seconds=0.046869 other_seconds=0.000060",
+    "output": "TIMING_OUTPUT history_seconds=44.156113 restart_seconds=22.504448 excludes_compilation=true",
+    "windows": {
+      "11-119": {
+        "n": 109,
+        "mean_ms": 205.9531743119266,
+        "median_ms": 203.07500000000002,
+        "p95_ms": 227.44159999999997,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 101,
+          "mean_percent": 65.86138613861387,
+          "mean_power_w": 107.30643564356436,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.567083877558316,
+          "diagnostics.compute_gpu": 2.320436158414007,
+          "diagnostics.d2h": 0.9316575623741117,
+          "diagnostics.log_points": 0.41809460626692946,
+          "forcing": 8.46329557927274,
+          "forcing.cpu_read": 4.410045367234105,
+          "forcing.upload_prepare_gpu": 3.4680528050382544,
+          "history": 7.061423917531694,
+          "history.accumulate_gpu": 6.0813239612189385,
+          "history.reset_gpu": 0.03287659844793721,
+          "input_sync": 0.4087764024307285,
+          "physics": 182.1466756620393,
+          "physics.horizontal.evp": 32.097262723388475,
+          "status": 1.4685462357117496,
+          "status.compute_gpu": 0.4015924946251197,
+          "status.d2h": 0.6398371470998119
+        }
+      },
+      "31-49": {
+        "n": 19,
+        "mean_ms": 210.26521052631577,
+        "median_ms": 207.16899999999998,
+        "p95_ms": 238.29669999999996,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 10,
+          "mean_percent": 63.0,
+          "mean_power_w": 105.686,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1965.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.625893681996355,
+          "diagnostics.compute_gpu": 2.374067470602887,
+          "diagnostics.d2h": 0.8962339458153828,
+          "diagnostics.log_points": 0.4384628448047136,
+          "forcing": 10.909585576308402,
+          "forcing.cpu_read": 6.693480897841877,
+          "forcing.upload_prepare_gpu": 3.580662532170352,
+          "history": 7.076952891350773,
+          "history.accumulate_gpu": 6.051827580545489,
+          "history.reset_gpu": 0.03545317112615234,
+          "input_sync": 0.4350738906252541,
+          "physics": 183.73161257171122,
+          "physics.horizontal.evp": 32.291987053069626,
+          "status": 1.5904812638549821,
+          "status.compute_gpu": 0.4003120028707934,
+          "status.d2h": 0.748458045755366
+        }
+      },
+      "51-119": {
+        "n": 69,
+        "mean_ms": 206.08571014492756,
+        "median_ms": 204.01,
+        "p95_ms": 218.4168,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 60,
+          "mean_percent": 65.83333333333333,
+          "mean_power_w": 108.19466666666666,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.608069879738479,
+          "diagnostics.compute_gpu": 2.3298594371780106,
+          "diagnostics.d2h": 0.9710310892525899,
+          "diagnostics.log_points": 0.4137877840548754,
+          "forcing": 8.010534192536674,
+          "forcing.cpu_read": 3.9428569135202123,
+          "forcing.upload_prepare_gpu": 3.489459432033903,
+          "history": 7.10625001448679,
+          "history.accumulate_gpu": 6.1272450392067,
+          "history.reset_gpu": 0.033314608077964054,
+          "input_sync": 0.4054753622715024,
+          "physics": 182.65788568575206,
+          "physics.horizontal.evp": 32.031825520064466,
+          "status": 1.4727702718633024,
+          "status.compute_gpu": 0.40911023076488706,
+          "status.d2h": 0.6384194349411173
+        }
+      },
+      "31-119": {
+        "n": 89,
+        "mean_ms": 206.86015730337078,
+        "median_ms": 204.01,
+        "p95_ms": 229.9658,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 81,
+          "mean_percent": 65.58024691358025,
+          "mean_power_w": 107.5962962962963,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.606418018595556,
+          "diagnostics.compute_gpu": 2.3383504287287424,
+          "diagnostics.d2h": 0.9496943048055001,
+          "diagnostics.log_points": 0.41889549583573354,
+          "forcing": 8.590325643177657,
+          "forcing.cpu_read": 4.49601211323497,
+          "forcing.upload_prepare_gpu": 3.5039925270222043,
+          "history": 7.098125898164143,
+          "history.accumulate_gpu": 6.111185918588275,
+          "history.reset_gpu": 0.033686901547349574,
+          "input_sync": 0.4113257628488825,
+          "physics": 182.80759068752712,
+          "physics.horizontal.evp": 32.084972976335436,
+          "status": 1.5074087390571498,
+          "status.compute_gpu": 0.4069203029522735,
+          "status.d2h": 0.6718439314242327
+        }
+      }
+    },
+    "equal_variables": 241,
+    "same_file_hashes": true
+  },
+  {
+    "label": "reset_candidate1",
+    "options": {
+      "label": "reset_candidate1",
+      "therm1": 4096,
+      "radiation": 16384,
+      "capture": false,
+      "profile": false,
+      "detailed": false,
+      "original_batch": false,
+      "original_reset": false
+    },
+    "total": "TIMING_TOTAL completed=true compilation_measured=true wall_seconds=144.657658 compile_seconds=41.672969 run_seconds=30.887196 output_seconds=64.277846 initialization_seconds=7.772281 profiler_control_seconds=0.000000 finalize_seconds=0.047304 other_seconds=0.000062",
+    "output": "TIMING_OUTPUT history_seconds=43.031507 restart_seconds=21.246340 excludes_compilation=true",
+    "windows": {
+      "11-119": {
+        "n": 109,
+        "mean_ms": 190.84422018348624,
+        "median_ms": 187.765,
+        "p95_ms": 216.5736,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 93,
+          "mean_percent": 70.61290322580645,
+          "mean_power_w": 111.5458064516129,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.4436589510333855,
+          "diagnostics.compute_gpu": 2.186093489007187,
+          "diagnostics.d2h": 1.0007094317372172,
+          "diagnostics.log_points": 0.4088315416400859,
+          "forcing": 7.396181001340748,
+          "forcing.cpu_read": 3.6520602383411602,
+          "forcing.upload_prepare_gpu": 3.2143927160052397,
+          "history": 6.724073238662282,
+          "history.accumulate_gpu": 5.769773673185002,
+          "history.reset_gpu": 0.0271024417405555,
+          "input_sync": 0.37551857904881375,
+          "physics": 168.5768891459143,
+          "physics.horizontal.evp": 31.923583315668303,
+          "status": 1.557446723598816,
+          "status.compute_gpu": 0.36802307174993903,
+          "status.d2h": 0.7758063382742534
+        }
+      },
+      "31-49": {
+        "n": 19,
+        "mean_ms": 194.5162105263158,
+        "median_ms": 192.616,
+        "p95_ms": 210.10909999999993,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 9,
+          "mean_percent": 69.66666666666667,
+          "mean_power_w": 107.95,
+          "min_sm_mhz": 1980.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.358087681650527,
+          "diagnostics.compute_gpu": 2.175982998635032,
+          "diagnostics.d2h": 0.880209156189506,
+          "diagnostics.log_points": 0.4164983708362438,
+          "forcing": 7.434566057973394,
+          "forcing.cpu_read": 3.573590791539142,
+          "forcing.upload_prepare_gpu": 3.3018387835717906,
+          "history": 6.9139107363298535,
+          "history.accumulate_gpu": 6.001167523209006,
+          "history.reset_gpu": 0.028553207429420007,
+          "input_sync": 0.3900907896949272,
+          "physics": 172.14347893911363,
+          "physics.horizontal.evp": 31.95795263041203,
+          "status": 1.4455563106917237,
+          "status.compute_gpu": 0.357034260799226,
+          "status.d2h": 0.6603434632875418
+        }
+      },
+      "51-119": {
+        "n": 69,
+        "mean_ms": 189.59159420289856,
+        "median_ms": 186.096,
+        "p95_ms": 216.0362,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 55,
+          "mean_percent": 71.23636363636363,
+          "mean_power_w": 113.25818181818182,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.506736879905119,
+          "diagnostics.compute_gpu": 2.1839569047754765,
+          "diagnostics.d2h": 1.0803788697913936,
+          "diagnostics.log_points": 0.40748336207310576,
+          "forcing": 7.487778841227671,
+          "forcing.cpu_read": 3.731778449129205,
+          "forcing.upload_prepare_gpu": 3.223356331928053,
+          "history": 6.687494766716238,
+          "history.accumulate_gpu": 5.68919391978694,
+          "history.reset_gpu": 0.027019263116939776,
+          "input_sync": 0.3726832042245761,
+          "physics": 167.19332224760285,
+          "physics.horizontal.evp": 31.89047694584166,
+          "status": 1.5780543478246292,
+          "status.compute_gpu": 0.36427236256608064,
+          "status.d2h": 0.795083390413851
+        }
+      },
+      "31-119": {
+        "n": 89,
+        "mean_ms": 190.63159550561798,
+        "median_ms": 187.893,
+        "p95_ms": 216.0362,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 74,
+          "mean_percent": 70.86486486486487,
+          "mean_power_w": 112.16081081081082,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.478688625189779,
+          "diagnostics.compute_gpu": 2.185404881458269,
+          "diagnostics.d2h": 1.0332295846382387,
+          "diagnostics.log_points": 0.4107834276837412,
+          "forcing": 7.443435686990996,
+          "forcing.cpu_read": 3.667089808863075,
+          "forcing.upload_prepare_gpu": 3.2384941214433964,
+          "history": 6.743973807766615,
+          "history.accumulate_gpu": 5.762333858083264,
+          "history.reset_gpu": 0.027481259207837703,
+          "input_sync": 0.3759614165788621,
+          "physics": 168.25891610070164,
+          "physics.horizontal.evp": 31.911683654062074,
+          "status": 1.5466215718129461,
+          "status.compute_gpu": 0.36374993198498917,
+          "status.d2h": 0.7619925923750139
+        }
+      }
+    },
+    "equal_variables": 241,
+    "same_file_hashes": true
+  },
+  {
+    "label": "reset_candidate2",
+    "options": {
+      "label": "reset_candidate2",
+      "therm1": 4096,
+      "radiation": 16384,
+      "capture": false,
+      "profile": false,
+      "detailed": false,
+      "original_batch": false,
+      "original_reset": false
+    },
+    "total": "TIMING_TOTAL completed=true compilation_measured=true wall_seconds=145.297376 compile_seconds=41.192568 run_seconds=31.275310 output_seconds=64.717521 initialization_seconds=8.064957 profiler_control_seconds=0.000000 finalize_seconds=0.046927 other_seconds=0.000093",
+    "output": "TIMING_OUTPUT history_seconds=43.268765 restart_seconds=21.448756 excludes_compilation=true",
+    "windows": {
+      "11-119": {
+        "n": 109,
+        "mean_ms": 191.81099082568807,
+        "median_ms": 189.171,
+        "p95_ms": 207.4416,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 93,
+          "mean_percent": 70.17204301075269,
+          "mean_power_w": 112.47387096774193,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.526109634385948,
+          "diagnostics.compute_gpu": 2.224734799569011,
+          "diagnostics.d2h": 0.994108175675154,
+          "diagnostics.log_points": 0.4112413505502387,
+          "forcing": 7.658792432149821,
+          "forcing.cpu_read": 3.802869523930953,
+          "forcing.upload_prepare_gpu": 3.3163368913404847,
+          "history": 6.890028538908639,
+          "history.accumulate_gpu": 5.96300356833418,
+          "history.reset_gpu": 0.029214091252945704,
+          "input_sync": 0.3915232912756913,
+          "physics": 168.95822652053823,
+          "physics.horizontal.evp": 31.809636972707892,
+          "status": 1.5454148428318082,
+          "status.compute_gpu": 0.38529263377839,
+          "status.d2h": 0.686585861514536
+        }
+      },
+      "31-49": {
+        "n": 19,
+        "mean_ms": 189.21173684210527,
+        "median_ms": 185.415,
+        "p95_ms": 204.06640000000002,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 8,
+          "mean_percent": 70.75,
+          "mean_power_w": 109.63374999999999,
+          "min_sm_mhz": 1980.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.20071673579514,
+          "diagnostics.compute_gpu": 2.128574847072167,
+          "diagnostics.d2h": 0.8110759418310696,
+          "diagnostics.log_points": 0.40696268460076107,
+          "forcing": 7.281779167609976,
+          "forcing.cpu_read": 3.503429265325203,
+          "forcing.upload_prepare_gpu": 3.2472432082469918,
+          "history": 6.609738887116117,
+          "history.accumulate_gpu": 5.731752261789025,
+          "history.reset_gpu": 0.028445477303313583,
+          "input_sync": 0.3679524249348201,
+          "physics": 167.67978894610056,
+          "physics.horizontal.evp": 31.866760786598253,
+          "status": 1.3066287869342457,
+          "status.compute_gpu": 0.3652976317282178,
+          "status.d2h": 0.5132028998463953
+        }
+      },
+      "51-119": {
+        "n": 69,
+        "mean_ms": 191.95957971014494,
+        "median_ms": 189.958,
+        "p95_ms": 207.30380000000002,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 55,
+          "mean_percent": 70.21818181818182,
+          "mean_power_w": 113.84290909090909,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.588087193121242,
+          "diagnostics.compute_gpu": 2.2492567094150875,
+          "diagnostics.d2h": 1.0104312635688246,
+          "diagnostics.log_points": 0.41689517725583003,
+          "forcing": 7.847706029745008,
+          "forcing.cpu_read": 3.9306534361431673,
+          "forcing.upload_prepare_gpu": 3.371424017224353,
+          "history": 6.958700522469978,
+          "history.accumulate_gpu": 6.012333128466338,
+          "history.reset_gpu": 0.029427462520644716,
+          "input_sync": 0.402198545128593,
+          "physics": 168.69472999689236,
+          "physics.horizontal.evp": 31.8364677545817,
+          "status": 1.6133731603959873,
+          "status.compute_gpu": 0.3848947125716486,
+          "status.d2h": 0.7276242435234936
+        }
+      },
+      "31-119": {
+        "n": 89,
+        "mean_ms": 191.31733707865166,
+        "median_ms": 188.95700000000002,
+        "p95_ms": 206.4106,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 74,
+          "mean_percent": 70.44594594594595,
+          "mean_power_w": 113.16554054054053,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.508388239178765,
+          "diagnostics.compute_gpu": 2.2207027192625186,
+          "diagnostics.d2h": 0.973948282111185,
+          "diagnostics.log_points": 0.4143486436445978,
+          "forcing": 7.693509890415361,
+          "forcing.cpu_read": 3.8071558104430356,
+          "forcing.upload_prepare_gpu": 3.3439259231875367,
+          "history": 6.882073582683721,
+          "history.accumulate_gpu": 5.951727593966415,
+          "history.reset_gpu": 0.029174505021381244,
+          "input_sync": 0.3941855242925832,
+          "physics": 168.4562500312485,
+          "physics.horizontal.evp": 31.837188123380034,
+          "status": 1.543700056061609,
+          "status.compute_gpu": 0.38054733853682543,
+          "status.d2h": 0.6789595498232527
+        }
+      }
+    },
+    "equal_variables": 241,
+    "same_file_hashes": true
+  },
+  {
+    "label": "reset_baseline2",
+    "options": {
+      "label": "reset_baseline2",
+      "therm1": 4096,
+      "radiation": 16384,
+      "capture": false,
+      "profile": false,
+      "detailed": false,
+      "original_batch": false,
+      "original_reset": true
+    },
+    "total": "TIMING_TOTAL completed=true compilation_measured=true wall_seconds=146.668311 compile_seconds=41.179034 run_seconds=32.812435 output_seconds=64.786675 initialization_seconds=7.845789 profiler_control_seconds=0.000000 finalize_seconds=0.044314 other_seconds=0.000064",
+    "output": "TIMING_OUTPUT history_seconds=43.000337 restart_seconds=21.786338 excludes_compilation=true",
+    "windows": {
+      "11-119": {
+        "n": 109,
+        "mean_ms": 204.96064220183484,
+        "median_ms": 202.261,
+        "p95_ms": 222.09199999999998,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 100,
+          "mean_percent": 66.19,
+          "mean_power_w": 110.9204,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.402595340410982,
+          "diagnostics.compute_gpu": 2.209015918998133,
+          "diagnostics.d2h": 0.9448009216303536,
+          "diagnostics.log_points": 0.40318568422963175,
+          "forcing": 7.379683259011614,
+          "forcing.cpu_read": 3.633160944579494,
+          "forcing.upload_prepare_gpu": 3.223331221657028,
+          "history": 6.897842877335129,
+          "history.accumulate_gpu": 6.011317486750868,
+          "history.reset_gpu": 0.027617211603140887,
+          "input_sync": 0.36855647821030624,
+          "physics": 182.62761469488245,
+          "physics.horizontal.evp": 31.94374672496059,
+          "status": 1.4673670371481722,
+          "status.compute_gpu": 0.3820761195554851,
+          "status.d2h": 0.6638447873704477
+        }
+      },
+      "31-49": {
+        "n": 19,
+        "mean_ms": 204.58757894736843,
+        "median_ms": 203.178,
+        "p95_ms": 223.09649999999996,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 9,
+          "mean_percent": 65.88888888888889,
+          "mean_power_w": 108.39888888888889,
+          "min_sm_mhz": 1980.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.4897685293108225,
+          "diagnostics.compute_gpu": 2.1863322073936855,
+          "diagnostics.d2h": 1.050729537382722,
+          "diagnostics.log_points": 0.40897994461518367,
+          "forcing": 7.120292168110609,
+          "forcing.cpu_read": 3.441509315866585,
+          "forcing.upload_prepare_gpu": 3.1670278128187515,
+          "history": 7.07364773169454,
+          "history.accumulate_gpu": 6.184558377993342,
+          "history.reset_gpu": 0.027158842912237895,
+          "input_sync": 0.36588662279475676,
+          "physics": 181.98341994215488,
+          "physics.horizontal.evp": 31.727908362977598,
+          "status": 1.8075574220060127,
+          "status.compute_gpu": 0.39171074259732114,
+          "status.d2h": 0.9784453646524957
+        }
+      },
+      "51-119": {
+        "n": 69,
+        "mean_ms": 204.78753623188405,
+        "median_ms": 202.11200000000002,
+        "p95_ms": 223.53019999999998,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 60,
+          "mean_percent": 66.35,
+          "mean_power_w": 112.20266666666667,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.4001984938074825,
+          "diagnostics.compute_gpu": 2.2204338709580833,
+          "diagnostics.d2h": 0.9322784355153209,
+          "diagnostics.log_points": 0.4030499367745242,
+          "forcing": 7.456606380519983,
+          "forcing.cpu_read": 3.679280375143972,
+          "forcing.upload_prepare_gpu": 3.2494205473652245,
+          "history": 6.8023633009389695,
+          "history.accumulate_gpu": 5.917540100990268,
+          "history.reset_gpu": 0.027875407544923,
+          "input_sync": 0.36608868622747454,
+          "physics": 182.6254178236738,
+          "physics.horizontal.evp": 32.02085485395071,
+          "status": 1.3860010877724036,
+          "status.compute_gpu": 0.3820246201939881,
+          "status.d2h": 0.5847822901779327
+        }
+      },
+      "31-119": {
+        "n": 89,
+        "mean_ms": 204.80531460674158,
+        "median_ms": 202.261,
+        "p95_ms": 223.67219999999998,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 80,
+          "mean_percent": 66.125,
+          "mean_power_w": 111.52475,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 4.423336787777168,
+          "diagnostics.compute_gpu": 2.2110194504114515,
+          "diagnostics.d2h": 0.9646791378768642,
+          "diagnostics.log_points": 0.4042401416698115,
+          "forcing": 7.351484286384343,
+          "forcing.cpu_read": 3.597082313165864,
+          "forcing.upload_prepare_gpu": 3.2302640702868444,
+          "history": 6.859330086330517,
+          "history.accumulate_gpu": 5.973523271432293,
+          "history.reset_gpu": 0.027693450984576446,
+          "input_sync": 0.3662505416000743,
+          "physics": 182.5695577609939,
+          "physics.horizontal.evp": 31.956533076675882,
+          "status": 1.4854910118986717,
+          "status.compute_gpu": 0.3837687519295246,
+          "status.d2h": 0.6791578195047345
+        }
+      }
+    },
+    "equal_variables": 241,
+    "same_file_hashes": true
+  }
+]

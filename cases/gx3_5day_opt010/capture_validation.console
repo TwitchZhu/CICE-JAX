@@ -1,0 +1,2 @@
+baseline_capture 31-119 ms 340.6942808988764 GPU {'samples': 367, 'mean_percent': 20.092643051771116, 'mean_power_w': 52.17716621253406, 'min_sm_mhz': 210.0, 'max_sm_mhz': 1980.0} equal 241
+reset_capture 31-119 ms 244.0737191011236 GPU {'samples': 202, 'mean_percent': 32.722772277227726, 'mean_power_w': 66.56841584158416, 'min_sm_mhz': 210.0, 'max_sm_mhz': 1980.0} equal 241
