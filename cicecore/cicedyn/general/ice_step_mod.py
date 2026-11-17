@@ -1156,12 +1156,32 @@ def step_dyn_wave(pytree, static):
 
 
 @jax.profiler.annotate_function
+@partial(jax.jit, static_argnames=("grid_ice", "tr_iage", "nt_iage"))
+def _dynamic_history_compiled(ice, flux, grid_ice, tr_iage, nt_iage):
+    """Create dynamic diagnostics and snapshots in one compiled call."""
+    original = {"ice_state": ice, "ice_flux": flux}
+    static = {"ice_dyn_shared": {"grid_ice": grid_ice},
+              "icepack_tracers": {"tr_iage": tr_iage, "nt_iage": nt_iage}}
+    updated = ice_flux.init_history_dyn({"state": original}, static)["state"]
+    return {group: {name: value for name, value in fields.items()
+                    if value is not original[group][name]}
+            for group, fields in updated.items()}
+
+
+@jax.profiler.annotate_function
 def step_dyn_horiz(pytree, static, timing=None):
     """Momentum solve, ice-ocean stress average, and horizontal transport."""
     dt = static["ice_calendar"]["dt_dyn"]
     stage_started = time.perf_counter()
     with jax.profiler.TraceAnnotation("physics.horizontal.momentum"):
-        pytree = ice_flux.init_history_dyn(pytree, static)
+        state = dict(pytree["state"])
+        flags = static["icepack_tracers"]
+        updates = _dynamic_history_compiled(
+            state["ice_state"], state["ice_flux"], static["ice_dyn_shared"]["grid_ice"],
+            bool(flags["tr_iage"]), int(flags["nt_iage"]))
+        for name, changes in updates.items():
+            state[name] = {**state[name], **changes}
+        pytree = {**pytree, "state": state}
         kdyn = int(static["ice_dyn_shared"]["kdyn"])
         if kdyn == 1:
             if timing is not None:
@@ -1182,7 +1202,20 @@ def step_dyn_horiz(pytree, static, timing=None):
 
     stress_config = tuple((name, tuple(sorted(static[name].items()))) for name in (
         "ice_domain_size", "ice_domain"))
-    stress_updates = _horizontal_stress_compiled(pytree, stress_config)
+    # Avoid flattening unrelated model fields at this small compiled boundary.
+    stress_fields = {
+        "state": {
+            "ice_state": {"aiU": pytree["state"]["ice_state"]["aiU"]},
+            "ice_flux": {name: pytree["state"]["ice_flux"][name] for name in (
+                "strocnxU", "strocnyU", "strocnxT_iavg", "strocnyT_iavg")},
+        },
+        "constants": {
+            "ice_grid": {name: pytree["constants"]["ice_grid"][name]
+                         for name in ("uarea", "uvm", "tarea")},
+            "ice_boundary": {"iglob": pytree["constants"]["ice_boundary"]["iglob"]},
+        },
+    }
+    stress_updates = _horizontal_stress_compiled(stress_fields, stress_config)
     state = dict(pytree["state"])
     state["ice_flux"] = {**state["ice_flux"], **stress_updates}
     result = dict(pytree)

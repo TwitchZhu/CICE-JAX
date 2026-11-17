@@ -5,10 +5,12 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
-from cicecore.cicedyn.general import ice_flux
+from cicecore.cicedyn.general import ice_flux, ice_step_mod
 
 
 class DynamicHistoryResetTest(unittest.TestCase):
+    reset = staticmethod(ice_flux.init_history_dyn)
+
     def test_grid_variants_age_snapshots_and_immutable_aliases(self):
         horizontal = (
             "sig1", "sig2", "taubxU", "taubyU", "strocnxU", "strocnyU",
@@ -38,7 +40,7 @@ class DynamicHistoryResetTest(unittest.TestCase):
                     before = jax.device_get(tree)
                     static = {"icepack_tracers":{"tr_iage":age, "nt_iage":1},
                               "ice_dyn_shared":{"grid_ice":grid}}
-                    output = ice_flux.init_history_dyn(tree, static)["state"]
+                    output = self.reset(tree, static)["state"]
                     for name in horizontal + categories + (staggered if grid != "B" else ()):
                         np.testing.assert_array_equal(output["ice_flux"][name], np.zeros_like(flux[name]))
                         self.assertEqual(output["ice_flux"][name].dtype, flux[name].dtype)
@@ -55,6 +57,19 @@ class DynamicHistoryResetTest(unittest.TestCase):
                     np.testing.assert_array_equal(output["ice_state"]["divu"], 0.)
                     for old, current in zip(jax.tree.leaves(before), jax.tree.leaves(jax.device_get(tree))):
                         np.testing.assert_array_equal(old, current)
+
+
+class CompiledDynamicHistoryResetTest(DynamicHistoryResetTest):
+    @staticmethod
+    def reset(tree, static):
+        state = dict(tree["state"])
+        flags = static["icepack_tracers"]
+        updates = ice_step_mod._dynamic_history_compiled(
+            state["ice_state"], state["ice_flux"], static["ice_dyn_shared"]["grid_ice"],
+            bool(flags["tr_iage"]), int(flags["nt_iage"]))
+        for name, changes in updates.items():
+            state[name] = {**state[name], **changes}
+        return {**tree, "state": state}
 
 
 if __name__ == "__main__":
