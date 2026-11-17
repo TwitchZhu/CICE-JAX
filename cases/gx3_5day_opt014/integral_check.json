@@ -1,0 +1,22 @@
+[
+  {
+    "scenario": "mixed_dependencies",
+    "exact": true
+  },
+  {
+    "scenario": "independent",
+    "exact": true
+  },
+  {
+    "scenario": "empty",
+    "exact": true
+  },
+  {
+    "scenario": "water",
+    "exact": true
+  },
+  {
+    "scenario": "zero_area",
+    "exact": true
+  }
+]

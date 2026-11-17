@@ -1,0 +1,45 @@
+{
+  "identical_source_and_configuration": true,
+  "steps": [
+    31,
+    60
+  ],
+  "all_outputs_match_previous_round": true,
+  "equal_variables_per_run": 241,
+  "pairs": [
+    {
+      "baseline": "remap_baseline1",
+      "candidate": "remap_candidate1",
+      "baseline_ms": 274.3285333333333,
+      "candidate_ms": 250.84980000000002,
+      "reduction_percent": 8.558618765626026,
+      "physics_baseline_ms": 180.85091017031422,
+      "physics_candidate_ms": 173.03847236714014,
+      "forcing_baseline_ms": 55.37869446367646,
+      "forcing_candidate_ms": 39.60428662054861,
+      "gpu_baseline": 52.266666666666666,
+      "gpu_candidate": 64.25925925925925
+    },
+    {
+      "baseline": "remap_baseline2",
+      "candidate": "remap_candidate2",
+      "baseline_ms": 235.3801,
+      "candidate_ms": 225.49763333333334,
+      "reduction_percent": 4.1985140913215035,
+      "physics_baseline_ms": 180.2893238646599,
+      "physics_candidate_ms": 171.95653019783398,
+      "forcing_baseline_ms": 18.77180663868785,
+      "forcing_candidate_ms": 9.69994276141127,
+      "gpu_baseline": 63.08,
+      "gpu_candidate": 56.82608695652174
+    }
+  ],
+  "concurrent_workload": {
+    "date": "2026-11-17",
+    "concurrent_workload_confirmed_by_user": true,
+    "resource_type": "unspecified",
+    "user_constraint": "Other heavy task(s) need to continue running.",
+    "interpretation": "Full-run wall times and whole-device NVML utilization are observations under concurrent load, not clean-baseline performance claims. Keep all fixed-window samples. Do not add repeated runs merely to find a favorable percentage. Numerical comparisons, structural kernel counts and compiler storage estimates remain separately reported."
+  },
+  "performance_interpretation": "Observed fixed-window differences under concurrent load; not a clean-baseline speedup claim."
+}

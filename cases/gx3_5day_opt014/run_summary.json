@@ -1,0 +1,198 @@
+[
+  {
+    "label": "remap_baseline1",
+    "options": {
+      "label": "remap_baseline1",
+      "baseline": true,
+      "detailed": false,
+      "capture": false,
+      "profile": false
+    },
+    "total": "TIMING_TOTAL completed=true compilation_measured=true wall_seconds=178.680045 compile_seconds=50.868397 run_seconds=36.716037 output_seconds=79.282034 initialization_seconds=11.767976 profiler_control_seconds=0.000000 finalize_seconds=0.045534 other_seconds=0.000066",
+    "output": "TIMING_OUTPUT history_seconds=52.128842 restart_seconds=27.153192 excludes_compilation=true",
+    "windows": {
+      "31-60": {
+        "n": 30,
+        "mean_ms": 274.3285333333333,
+        "median_ms": 207.5825,
+        "p95_ms": 754.8981999999993,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 30,
+          "mean_percent": 52.266666666666666,
+          "mean_power_w": 96.44333333333333,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 13.216505498470118,
+          "diagnostics.compute_gpu": 2.533711438688139,
+          "diagnostics.d2h": 0.9684984921477735,
+          "diagnostics.log_points": 8.309240569360554,
+          "forcing": 55.37869446367646,
+          "forcing.cpu_read": 43.09706378650541,
+          "forcing.upload_prepare_gpu": 3.8364346410768726,
+          "history": 19.621188562208165,
+          "history.accumulate_gpu": 7.100236512875806,
+          "history.reset_gpu": 0.03622664759556452,
+          "input_sync": 0.4958897363394499,
+          "physics": 180.85091017031422,
+          "physics.horizontal.evp": 34.29496460594237,
+          "status": 2.0031948341056705,
+          "status.compute_gpu": 0.5227067973464727,
+          "status.d2h": 0.889025570359081
+        }
+      }
+    },
+    "equal_variables": 241,
+    "same_file_hashes": true
+  },
+  {
+    "label": "remap_candidate1",
+    "options": {
+      "label": "remap_candidate1",
+      "baseline": false,
+      "detailed": false,
+      "capture": false,
+      "profile": false
+    },
+    "total": "TIMING_TOTAL completed=true compilation_measured=true wall_seconds=239.189892 compile_seconds=105.889904 run_seconds=37.680773 output_seconds=84.912053 initialization_seconds=10.657352 profiler_control_seconds=0.000000 finalize_seconds=0.049729 other_seconds=0.000081",
+    "output": "TIMING_OUTPUT history_seconds=56.222438 restart_seconds=28.689615 excludes_compilation=true",
+    "windows": {
+      "31-60": {
+        "n": 30,
+        "mean_ms": 250.84980000000002,
+        "median_ms": 203.44400000000002,
+        "p95_ms": 518.7338999999985,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 27,
+          "mean_percent": 64.25925925925925,
+          "mean_power_w": 105.06074074074074,
+          "min_sm_mhz": 1965.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 6.182912826382865,
+          "diagnostics.compute_gpu": 3.067474664809803,
+          "diagnostics.d2h": 1.2260633908833067,
+          "diagnostics.log_points": 0.6124572323945662,
+          "forcing": 39.60428662054861,
+          "forcing.cpu_read": 33.82527023398628,
+          "forcing.upload_prepare_gpu": 5.045173868226509,
+          "history": 18.49097890856986,
+          "history.accumulate_gpu": 7.473889462805043,
+          "history.reset_gpu": 0.04143382733066877,
+          "input_sync": 0.8576252109681567,
+          "physics": 173.03847236714014,
+          "physics.horizontal.evp": 35.32810217002407,
+          "status": 2.200731153910359,
+          "status.compute_gpu": 0.5282148524808387,
+          "status.d2h": 1.0590098449029028
+        }
+      }
+    },
+    "equal_variables": 241,
+    "same_file_hashes": true
+  },
+  {
+    "label": "remap_candidate2",
+    "options": {
+      "label": "remap_candidate2",
+      "baseline": false,
+      "detailed": false,
+      "capture": false,
+      "profile": false
+    },
+    "total": "TIMING_TOTAL completed=true compilation_measured=true wall_seconds=180.428917 compile_seconds=51.164991 run_seconds=34.854249 output_seconds=83.082390 initialization_seconds=11.278907 profiler_control_seconds=0.000000 finalize_seconds=0.048288 other_seconds=0.000094",
+    "output": "TIMING_OUTPUT history_seconds=55.352717 restart_seconds=27.729673 excludes_compilation=true",
+    "windows": {
+      "31-60": {
+        "n": 30,
+        "mean_ms": 225.49763333333334,
+        "median_ms": 191.62,
+        "p95_ms": 351.12509999999963,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 23,
+          "mean_percent": 56.82608695652174,
+          "mean_power_w": 100.80869565217391,
+          "min_sm_mhz": 1980.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 7.237088680267334,
+          "diagnostics.compute_gpu": 2.6951873248132565,
+          "diagnostics.d2h": 1.2302344975372155,
+          "diagnostics.log_points": 0.6842151361828049,
+          "forcing": 9.69994276141127,
+          "forcing.cpu_read": 4.819416398337732,
+          "forcing.upload_prepare_gpu": 4.0483072012042,
+          "history": 8.890960008526841,
+          "history.accumulate_gpu": 7.0051275930988295,
+          "history.reset_gpu": 0.042026074758420386,
+          "input_sync": 0.5378664432403942,
+          "physics": 171.95653019783398,
+          "physics.horizontal.evp": 35.206412706368916,
+          "status": 7.545817356246213,
+          "status.compute_gpu": 0.5285415953646103,
+          "status.d2h": 0.7124842260964215
+        }
+      }
+    },
+    "equal_variables": 241,
+    "same_file_hashes": true
+  },
+  {
+    "label": "remap_baseline2",
+    "options": {
+      "label": "remap_baseline2",
+      "baseline": true,
+      "detailed": false,
+      "capture": false,
+      "profile": false
+    },
+    "total": "TIMING_TOTAL completed=true compilation_measured=true wall_seconds=181.255026 compile_seconds=51.072685 run_seconds=35.106373 output_seconds=84.019338 initialization_seconds=11.011636 profiler_control_seconds=0.000000 finalize_seconds=0.044925 other_seconds=0.000070",
+    "output": "TIMING_OUTPUT history_seconds=55.687416 restart_seconds=28.331922 excludes_compilation=true",
+    "windows": {
+      "31-60": {
+        "n": 30,
+        "mean_ms": 235.3801,
+        "median_ms": 198.6505,
+        "p95_ms": 278.88154999999983,
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "gpu": {
+          "samples": 25,
+          "mean_percent": 63.08,
+          "mean_power_w": 104.2336,
+          "min_sm_mhz": 1980.0,
+          "max_sm_mhz": 1980.0
+        },
+        "stages_ms": {
+          "diagnostics": 7.267705774089943,
+          "diagnostics.compute_gpu": 2.586305816657841,
+          "diagnostics.d2h": 1.0446320055052638,
+          "diagnostics.log_points": 0.5669733664641777,
+          "forcing": 18.77180663868785,
+          "forcing.cpu_read": 12.37267944185684,
+          "forcing.upload_prepare_gpu": 3.87029458846276,
+          "history": 8.945487874249617,
+          "history.accumulate_gpu": 7.205174094997346,
+          "history.reset_gpu": 0.05307865794748068,
+          "input_sync": 0.5285512617168328,
+          "physics": 180.2893238646599,
+          "physics.horizontal.evp": 34.39598556918403,
+          "status": 5.302742690158387,
+          "status.compute_gpu": 0.5699052979859213,
+          "status.d2h": 0.9330129018053412
+        }
+      }
+    },
+    "equal_variables": 241,
+    "same_file_hashes": true
+  }
+]

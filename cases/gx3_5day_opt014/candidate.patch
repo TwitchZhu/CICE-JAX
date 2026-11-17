@@ -1,0 +1,74 @@
+diff --git a/cicecore/cicedyn/dynamics/ice_transport_remap.py b/cicecore/cicedyn/dynamics/ice_transport_remap.py
+index b397265..b8277c1 100644
+--- a/cicecore/cicedyn/dynamics/ice_transport_remap.py
++++ b/cicecore/cicedyn/dynamics/ice_transport_remap.py
+@@ -671,50 +671,33 @@ def transport_integrals(mc, mx, my, tc, tx, ty, geometry,
+     mflx = column_sum(triarea.shape[-1], triarea * msum)
+     if tc is None:
+         return mflx, None
+-    parents = jnp.asarray(depend, dtype=jnp.int32) - 1
+-
+-    def integrate(nt, carry, kind):
+-        mtsums, mtxsums, mtysums, tracer_fluxes = carry
++    # Static dependency order lets each child read its parent's moments directly.
++    mtsums, mtxsums, mtysums, tracer_fluxes = [], [], [], []
++    for nt, kind in enumerate(tracer_type):
+         center = tc[..., nt][source_i, source_j]
+-
+-        def independent_tracer(_):
++        if kind == 1:
+             gx = tx[..., nt][source_i, source_j]
+             gy = ty[..., nt][source_i, source_j]
+             mtsum = msum * center + mxsum * gx + mysum * gy
+             mtxsum = mxsum * center + mxxsum * gx + mxysum * gy
+             mtysum = mysum * center + mxysum * gx + myysum * gy
+-            return mtsum, mtxsum, mtysum
+-
+-        def dependent_tracer(_):
+-            parent = parents[nt]
++        elif kind == 2:
++            parent = depend[nt] - 1
+             gx = tx[..., nt][source_i, source_j]
+             gy = ty[..., nt][source_i, source_j]
+-            mtsum = (mtsums[..., parent] * center
+-                     + mtxsums[..., parent] * gx + mtysums[..., parent] * gy)
+-            return mtsum, jnp.zeros_like(mtsum), jnp.zeros_like(mtsum)
+-
+-        def twice_dependent_tracer(_):
+-            mtsum = mtsums[..., parents[nt]] * center
+-            return mtsum, jnp.zeros_like(mtsum), jnp.zeros_like(mtsum)
+-
+-        mtsum, mtxsum, mtysum = (
+-            independent_tracer, dependent_tracer, twice_dependent_tracer)[kind - 1](None)
+-        return (mtsums.at[..., nt].set(mtsum),
+-                mtxsums.at[..., nt].set(mtxsum),
+-                mtysums.at[..., nt].set(mtysum),
+-                tracer_fluxes.at[..., nt].set(
+-                    column_sum(triarea.shape[-1], triarea * mtsum)))
+-
+-    shape = msum.shape + (len(tracer_type),)
+-    carry = (jnp.zeros(shape, dtype=mc.dtype),
+-             jnp.zeros(shape, dtype=mc.dtype),
+-             jnp.zeros(shape, dtype=mc.dtype), jnp.zeros_like(tc))
+-    for kind, group in groupby(range(len(tracer_type)), key=tracer_type.__getitem__):
+-        indices = tuple(group)
+-        carry = jax.lax.fori_loop(
+-            indices[0], indices[-1] + 1, partial(integrate, kind=kind), carry, unroll=4)
+-    _, _, _, tracer_fluxes = carry
+-    return mflx, tracer_fluxes
++            mtsum = (mtsums[parent] * center
++                     + mtxsums[parent] * gx + mtysums[parent] * gy)
++            mtxsum = mtysum = jnp.zeros_like(mtsum)
++        elif kind == 3:
++            mtsum = mtsums[depend[nt] - 1] * center
++            mtxsum = mtysum = jnp.zeros_like(mtsum)
++        else:
++            raise ValueError("unknown remap tracer type: " + str(kind))
++        mtsums.append(mtsum)
++        mtxsums.append(mtxsum)
++        mtysums.append(mtysum)
++        tracer_fluxes.append(column_sum(triarea.shape[-1], triarea * mtsum))
++    return mflx, jnp.stack(tracer_fluxes, axis=-1) if tracer_fluxes else jnp.zeros_like(tc)
+ 
+ 
+ def update_fields(mm, tm, east_mass, north_mass, east_tracer, north_tracer,

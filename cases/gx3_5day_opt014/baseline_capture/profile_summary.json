@@ -1,0 +1,200 @@
+{
+  "requested_steps": [
+    31,
+    60
+  ],
+  "steps": [
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43
+  ],
+  "discarded_partial_tail": 44,
+  "missing_steps": [
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60
+  ],
+  "trace": "cases/gx3_5day_opt014/baseline_capture/profile/plugins/profile/2026_11_17_13_31_18/DESKTOP-NR1EJPR.trace.json.gz",
+  "gpu_events": 137972,
+  "correlated_events": 135749,
+  "last_traced_step": 44,
+  "host_window_ms": 3865.651413,
+  "modules": [
+    {
+      "module": "jit__evp_bgrid_compiled",
+      "kernels_per_step": 2047.0,
+      "kernel_union_ms_per_step": 31.383469769210752
+    },
+    {
+      "module": "jit__transport_remap",
+      "kernels_per_step": 929.0,
+      "kernel_union_ms_per_step": 22.500639999997954
+    },
+    {
+      "module": "jit__ridge_columns_compiled",
+      "kernels_per_step": 1052.0,
+      "kernel_union_ms_per_step": 20.48451230769078
+    },
+    {
+      "module": "jit__therm1_compiled",
+      "kernels_per_step": 3378.0,
+      "kernel_union_ms_per_step": 19.93366307689725
+    },
+    {
+      "module": "jit__step_radiation_compiled",
+      "kernels_per_step": 561.0,
+      "kernel_union_ms_per_step": 17.18650492307575
+    },
+    {
+      "module": "jit__therm2_columns_compiled",
+      "kernels_per_step": 618.0,
+      "kernel_union_ms_per_step": 16.77635453845996
+    },
+    {
+      "module": "jit__update_state_compiled",
+      "kernels_per_step": 336.0,
+      "kernel_union_ms_per_step": 2.26319146153822
+    },
+    {
+      "module": "jit_values",
+      "kernels_per_step": 10.153846153846153,
+      "kernel_union_ms_per_step": 0.9303915384616972
+    },
+    {
+      "module": "jit__therm2_prepare",
+      "kernels_per_step": 118.0,
+      "kernel_union_ms_per_step": 0.4842759230761115
+    },
+    {
+      "module": "jit__therm2_writeback_compiled",
+      "kernels_per_step": 95.0,
+      "kernel_union_ms_per_step": 0.360756846154037
+    },
+    {
+      "module": "jit_accumulate",
+      "kernels_per_step": 1.8461538461538463,
+      "kernel_union_ms_per_step": 0.33732230769235266
+    },
+    {
+      "module": "jit__coupling_prep_compiled",
+      "kernels_per_step": 27.0,
+      "kernel_union_ms_per_step": 0.2993508461536302
+    },
+    {
+      "module": "jit__ridge_writeback",
+      "kernels_per_step": 61.0,
+      "kernel_union_ms_per_step": 0.28531546153816567
+    },
+    {
+      "module": "jit__physics_prepare_compiled",
+      "kernels_per_step": 33.0,
+      "kernel_union_ms_per_step": 0.2438207692308133
+    },
+    {
+      "module": "jit__prep_radiation_compiled",
+      "kernels_per_step": 28.0,
+      "kernel_union_ms_per_step": 0.1491135384617379
+    },
+    {
+      "module": "jit__ridge_prepare",
+      "kernels_per_step": 28.0,
+      "kernel_union_ms_per_step": 0.11830023076901293
+    },
+    {
+      "module": "jit__forcing_prepare_compiled",
+      "kernels_per_step": 47.07692307692308,
+      "kernel_union_ms_per_step": 0.058288461538125724
+    },
+    {
+      "module": "jit__dynamic_history_compiled",
+      "kernels_per_step": 15.0,
+      "kernel_union_ms_per_step": 0.03316923076911973
+    },
+    {
+      "module": "jit__horizontal_stress_compiled",
+      "kernels_per_step": 3.0,
+      "kernel_union_ms_per_step": 0.015736538461521447
+    },
+    {
+      "module": "jit__lambda_",
+      "kernels_per_step": 3.6923076923076925,
+      "kernel_union_ms_per_step": 0.008782769230812287
+    },
+    {
+      "module": "jit_dynamic_slice",
+      "kernels_per_step": 3.6923076923076925,
+      "kernel_union_ms_per_step": 0.007877230769224787
+    },
+    {
+      "module": "jit__scale_factor_halo_compiled",
+      "kernels_per_step": 5.0,
+      "kernel_union_ms_per_step": 0.005536076923151716
+    },
+    {
+      "module": "jit_multiply",
+      "kernels_per_step": 3.6923076923076925,
+      "kernel_union_ms_per_step": 0.00526938461528894
+    },
+    {
+      "module": "jit_bitwise_or",
+      "kernels_per_step": 2.0,
+      "kernel_union_ms_per_step": 0.00307576923072562
+    },
+    {
+      "module": "jit_subtract",
+      "kernels_per_step": 1.8461538461538463,
+      "kernel_union_ms_per_step": 0.002437000000034459
+    }
+  ],
+  "host_scopes": {
+    "step_therm1": {
+      "calls": 13,
+      "host_ms_per_step": 53.96295092307693,
+      "sync_per_step": 43.0
+    },
+    "step_therm2": {
+      "calls": 13,
+      "host_ms_per_step": 30.895395846153843,
+      "sync_per_step": 8.0
+    },
+    "step_dyn_horiz": {
+      "calls": 13,
+      "host_ms_per_step": 65.93817138461539,
+      "sync_per_step": 0.0
+    },
+    "step_radiation": {
+      "calls": 13,
+      "host_ms_per_step": 28.221257769230768,
+      "sync_per_step": 4.0
+    }
+  },
+  "kernels_per_step": 9408.0,
+  "kernel_median_us": 2.06,
+  "kernels_under_10us_percent": 73.64272632129774,
+  "stream_sync_per_step": 56.0,
+  "note": "Device durations use their own clock; no GPU idle cause or SM occupancy inferred. Only observed steps are summarized: the requested trace was truncated. Full steps 31-60 stage timing is available in the run log. Detailed synchronization affects these diagnostic timings; intervening host work is included."
+}
