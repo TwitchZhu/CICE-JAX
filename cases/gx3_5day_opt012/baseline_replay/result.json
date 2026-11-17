@@ -1,0 +1,73 @@
+{
+  "options": {
+    "label": "baseline_replay",
+    "variant": "baseline",
+    "no_graphs": false
+  },
+  "jax": "0.6.2",
+  "source_sha256": "6c407ecd4f2050ed4b398aecdedb481586096c04b24ab578ea46d78cb96018d7",
+  "cases": [
+    {
+      "scenario": "step30",
+      "arrays": 134,
+      "seconds": [
+        0.4296235980000347,
+        0.09541886200895533,
+        0.07619564200285822
+      ],
+      "finite": true
+    },
+    {
+      "scenario": "step50",
+      "arrays": 134,
+      "seconds": [
+        0.07813503098441288,
+        0.06809685396729037,
+        0.07558913202956319
+      ],
+      "finite": true
+    },
+    {
+      "scenario": "no_ice",
+      "arrays": 134,
+      "seconds": [
+        0.0587785110110417,
+        0.04820517898770049,
+        0.047437667031772435
+      ],
+      "finite": true
+    },
+    {
+      "scenario": "dense_ice",
+      "arrays": 134,
+      "seconds": [
+        0.19206236395984888,
+        0.0988425129908137,
+        0.0994631209759973
+      ],
+      "finite": true
+    },
+    {
+      "scenario": "no_ice_again",
+      "arrays": 134,
+      "seconds": [
+        0.048618311004247516,
+        0.05362761195283383,
+        0.045906117011327296
+      ],
+      "finite": true
+    },
+    {
+      "scenario": "step30_again",
+      "arrays": 134,
+      "seconds": [
+        0.09116445801919326,
+        0.09242913598427549,
+        0.08230907202232629
+      ],
+      "finite": true
+    }
+  ],
+  "lower_seconds": 11.84623153397115,
+  "compile_or_load_seconds": 9.492150267993566
+}

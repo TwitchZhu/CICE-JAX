@@ -1,0 +1,21 @@
+warning: LF will be replaced by CRLF in cicecore/cicedyn/general/ice_step_mod.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in cicecore/cicedyn/general/ice_step_mod.py.
+The file will have its original line endings in your working directory
+{
+  "syntax": "passed",
+  "therm1_unchanged": true,
+  "local_artifacts": 54,
+  "transfers_per_call": {
+    "baseline": {
+      "MemcpyD2D": 158.0,
+      "MemcpyD2H": 4.0,
+      "MemcpyH2D": 3.0
+    },
+    "candidate": {
+      "MemcpyD2D": 52.0,
+      "MemcpyD2H": 4.0,
+      "MemcpyH2D": 3.0
+    }
+  }
+}

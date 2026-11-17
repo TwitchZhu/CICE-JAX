@@ -1,0 +1,218 @@
+{
+  "baseline_replay/dense_ice.npz": {
+    "bytes": 272824,
+    "sha256": "5af35f445b05f924dd1619700f7a8639f0aaf5e845713e727001c34dcd342eb8"
+  },
+  "baseline_replay/no_ice.npz": {
+    "bytes": 2227222,
+    "sha256": "ce9eb3108f5d128ed21dbe2b94280d76ece27c921401f29d08d30e747d5c6dc0"
+  },
+  "baseline_replay/no_ice_again.npz": {
+    "bytes": 2227222,
+    "sha256": "ce9eb3108f5d128ed21dbe2b94280d76ece27c921401f29d08d30e747d5c6dc0"
+  },
+  "baseline_replay/step30.npz": {
+    "bytes": 3612567,
+    "sha256": "5860bfe80f0e1a22ab1ba7f8d848dca3ff29f80dc835d6857fa4e76f0f0cec27"
+  },
+  "baseline_replay/step30_again.npz": {
+    "bytes": 3612567,
+    "sha256": "5860bfe80f0e1a22ab1ba7f8d848dca3ff29f80dc835d6857fa4e76f0f0cec27"
+  },
+  "baseline_replay/step50.npz": {
+    "bytes": 3668690,
+    "sha256": "d03e188f890a539993a7ad6daf86075ea4e2145469f6468a7eb600b6fa373a9f"
+  },
+  "profile_baseline/plugins/profile/2026_11_17_09_27_30/DESKTOP-NR1EJPR.trace.json.gz": {
+    "bytes": 263901,
+    "sha256": "dfae636864cef0c4c42659812570daa2ef19cee0db7a174a7dd14f4910f8e888"
+  },
+  "profile_baseline/plugins/profile/2026_11_17_09_27_30/DESKTOP-NR1EJPR.xplane.pb": {
+    "bytes": 21149082,
+    "sha256": "102e99cd505d78d796ddb8795a4bd511bbdb0e02c99efddd32222e41040c5546"
+  },
+  "profile_candidate/plugins/profile/2026_11_17_09_27_36/DESKTOP-NR1EJPR.trace.json.gz": {
+    "bytes": 228347,
+    "sha256": "caa857e4224d3616a42b0fd6ff99dde9bfcbd56844e811a6cb7562f2bc2265b6"
+  },
+  "profile_candidate/plugins/profile/2026_11_17_09_27_36/DESKTOP-NR1EJPR.xplane.pb": {
+    "bytes": 41825687,
+    "sha256": "9c7431f829b5007f6ee255e9fc1d78b70a40859fcd3d605b287bc0afeddcd6d4"
+  },
+  "rad_baseline1/cice.runlog.20261117-091019-996894": {
+    "bytes": 1273729,
+    "sha256": "273e053fcc07bb5e563fb84c16460d5e990c545cc6e05a0d1d32295b656ac929"
+  },
+  "rad_baseline1/history/iceh_ic.2005-01-01-00000.nc": {
+    "bytes": 4104828,
+    "sha256": "bde0b6ad93c54d05c723004dbec43c8a5b4d7145f49709139335ac4e8ca41da8"
+  },
+  "rad_baseline1/restart/iced.2005-01-06-00000.nc": {
+    "bytes": 15407480,
+    "sha256": "2a9fcc55e3a8898a6b2b607c0f1ab1855c76e7bccae65c307c28b9fe128ff252"
+  },
+  "rad_baseline1/restart/iceh_rm.2005-01-06-00000.nc": {
+    "bytes": 8374644,
+    "sha256": "c99b3cc9af7609dfd3a260ec8f308a41e203f834669ff734fca36aa101c1f882"
+  },
+  "rad_baseline1/source.patch": {
+    "bytes": 38502,
+    "sha256": "cedeb5432d79d8ac60c02cc4c35d7d9a4fc6f142d79154e281f5aa1e894f08f9"
+  },
+  "rad_baseline2/cice.runlog.20261117-091807-215484": {
+    "bytes": 1273694,
+    "sha256": "9ce06d8b049b2624d1f2248e2296f80c43babeff6bdea06383422582d8eaf14a"
+  },
+  "rad_baseline2/history/iceh_ic.2005-01-01-00000.nc": {
+    "bytes": 4104828,
+    "sha256": "bde0b6ad93c54d05c723004dbec43c8a5b4d7145f49709139335ac4e8ca41da8"
+  },
+  "rad_baseline2/restart/iced.2005-01-06-00000.nc": {
+    "bytes": 15407480,
+    "sha256": "2a9fcc55e3a8898a6b2b607c0f1ab1855c76e7bccae65c307c28b9fe128ff252"
+  },
+  "rad_baseline2/restart/iceh_rm.2005-01-06-00000.nc": {
+    "bytes": 8374644,
+    "sha256": "c99b3cc9af7609dfd3a260ec8f308a41e203f834669ff734fca36aa101c1f882"
+  },
+  "rad_baseline2/source.patch": {
+    "bytes": 38502,
+    "sha256": "cedeb5432d79d8ac60c02cc4c35d7d9a4fc6f142d79154e281f5aa1e894f08f9"
+  },
+  "rad_baseline3/cice.runlog.20261117-092203-223892": {
+    "bytes": 1273693,
+    "sha256": "041d14b9a87904a148e75e499150245a41e2fe2258cbb8472a91abe9fc78014a"
+  },
+  "rad_baseline3/history/iceh_ic.2005-01-01-00000.nc": {
+    "bytes": 4104828,
+    "sha256": "bde0b6ad93c54d05c723004dbec43c8a5b4d7145f49709139335ac4e8ca41da8"
+  },
+  "rad_baseline3/restart/iced.2005-01-06-00000.nc": {
+    "bytes": 15407480,
+    "sha256": "2a9fcc55e3a8898a6b2b607c0f1ab1855c76e7bccae65c307c28b9fe128ff252"
+  },
+  "rad_baseline3/restart/iceh_rm.2005-01-06-00000.nc": {
+    "bytes": 8374644,
+    "sha256": "c99b3cc9af7609dfd3a260ec8f308a41e203f834669ff734fca36aa101c1f882"
+  },
+  "rad_baseline3/source.patch": {
+    "bytes": 38502,
+    "sha256": "cedeb5432d79d8ac60c02cc4c35d7d9a4fc6f142d79154e281f5aa1e894f08f9"
+  },
+  "rad_candidate1/cice.runlog.20261117-091258-340207": {
+    "bytes": 1273693,
+    "sha256": "05dd2809c3caa554487530325313b06cc245e05275b9ad90069040b4d6e3ad40"
+  },
+  "rad_candidate1/history/iceh_ic.2005-01-01-00000.nc": {
+    "bytes": 4104828,
+    "sha256": "bde0b6ad93c54d05c723004dbec43c8a5b4d7145f49709139335ac4e8ca41da8"
+  },
+  "rad_candidate1/restart/iced.2005-01-06-00000.nc": {
+    "bytes": 15407480,
+    "sha256": "2a9fcc55e3a8898a6b2b607c0f1ab1855c76e7bccae65c307c28b9fe128ff252"
+  },
+  "rad_candidate1/restart/iceh_rm.2005-01-06-00000.nc": {
+    "bytes": 8374644,
+    "sha256": "c99b3cc9af7609dfd3a260ec8f308a41e203f834669ff734fca36aa101c1f882"
+  },
+  "rad_candidate1/source.patch": {
+    "bytes": 38502,
+    "sha256": "cedeb5432d79d8ac60c02cc4c35d7d9a4fc6f142d79154e281f5aa1e894f08f9"
+  },
+  "rad_candidate2/cice.runlog.20261117-091532-849456": {
+    "bytes": 1273686,
+    "sha256": "233257cc266fdfd4319c3305e9cd002c4872b6e159d60cedbe01234a9ca3d1b0"
+  },
+  "rad_candidate2/history/iceh_ic.2005-01-01-00000.nc": {
+    "bytes": 4104828,
+    "sha256": "bde0b6ad93c54d05c723004dbec43c8a5b4d7145f49709139335ac4e8ca41da8"
+  },
+  "rad_candidate2/restart/iced.2005-01-06-00000.nc": {
+    "bytes": 15407480,
+    "sha256": "2a9fcc55e3a8898a6b2b607c0f1ab1855c76e7bccae65c307c28b9fe128ff252"
+  },
+  "rad_candidate2/restart/iceh_rm.2005-01-06-00000.nc": {
+    "bytes": 8374644,
+    "sha256": "c99b3cc9af7609dfd3a260ec8f308a41e203f834669ff734fca36aa101c1f882"
+  },
+  "rad_candidate2/source.patch": {
+    "bytes": 38502,
+    "sha256": "cedeb5432d79d8ac60c02cc4c35d7d9a4fc6f142d79154e281f5aa1e894f08f9"
+  },
+  "rad_candidate3/cice.runlog.20261117-092437-168872": {
+    "bytes": 1273727,
+    "sha256": "64b992de5c8812565cf19586992e27c8cd1eba6e5bcff3c02dfc21b14b809fb2"
+  },
+  "rad_candidate3/history/iceh_ic.2005-01-01-00000.nc": {
+    "bytes": 4104828,
+    "sha256": "bde0b6ad93c54d05c723004dbec43c8a5b4d7145f49709139335ac4e8ca41da8"
+  },
+  "rad_candidate3/restart/iced.2005-01-06-00000.nc": {
+    "bytes": 15407480,
+    "sha256": "2a9fcc55e3a8898a6b2b607c0f1ab1855c76e7bccae65c307c28b9fe128ff252"
+  },
+  "rad_candidate3/restart/iceh_rm.2005-01-06-00000.nc": {
+    "bytes": 8374644,
+    "sha256": "c99b3cc9af7609dfd3a260ec8f308a41e203f834669ff734fca36aa101c1f882"
+  },
+  "rad_candidate3/source.patch": {
+    "bytes": 38502,
+    "sha256": "cedeb5432d79d8ac60c02cc4c35d7d9a4fc6f142d79154e281f5aa1e894f08f9"
+  },
+  "step_mod_before.txt": {
+    "bytes": 96238,
+    "sha256": "ccaefdc89d392ea061fb3bfde1d0cb17ec22043546ce419f2fdad2afe427291d"
+  },
+  "therm_vertical_before.txt": {
+    "bytes": 64427,
+    "sha256": "f54e0e059b1a60170d86f55603ca74b34165eb703addc78279f45e901474fa95"
+  },
+  "unroll_repeat/dense_ice.npz": {
+    "bytes": 272824,
+    "sha256": "5af35f445b05f924dd1619700f7a8639f0aaf5e845713e727001c34dcd342eb8"
+  },
+  "unroll_repeat/no_ice.npz": {
+    "bytes": 2227222,
+    "sha256": "ce9eb3108f5d128ed21dbe2b94280d76ece27c921401f29d08d30e747d5c6dc0"
+  },
+  "unroll_repeat/no_ice_again.npz": {
+    "bytes": 2227222,
+    "sha256": "ce9eb3108f5d128ed21dbe2b94280d76ece27c921401f29d08d30e747d5c6dc0"
+  },
+  "unroll_repeat/step30.npz": {
+    "bytes": 3612567,
+    "sha256": "5860bfe80f0e1a22ab1ba7f8d848dca3ff29f80dc835d6857fa4e76f0f0cec27"
+  },
+  "unroll_repeat/step30_again.npz": {
+    "bytes": 3612567,
+    "sha256": "5860bfe80f0e1a22ab1ba7f8d848dca3ff29f80dc835d6857fa4e76f0f0cec27"
+  },
+  "unroll_repeat/step50.npz": {
+    "bytes": 3668690,
+    "sha256": "d03e188f890a539993a7ad6daf86075ea4e2145469f6468a7eb600b6fa373a9f"
+  },
+  "unroll_replay/dense_ice.npz": {
+    "bytes": 272824,
+    "sha256": "5af35f445b05f924dd1619700f7a8639f0aaf5e845713e727001c34dcd342eb8"
+  },
+  "unroll_replay/no_ice.npz": {
+    "bytes": 2227222,
+    "sha256": "ce9eb3108f5d128ed21dbe2b94280d76ece27c921401f29d08d30e747d5c6dc0"
+  },
+  "unroll_replay/no_ice_again.npz": {
+    "bytes": 2227222,
+    "sha256": "ce9eb3108f5d128ed21dbe2b94280d76ece27c921401f29d08d30e747d5c6dc0"
+  },
+  "unroll_replay/step30.npz": {
+    "bytes": 3612567,
+    "sha256": "5860bfe80f0e1a22ab1ba7f8d848dca3ff29f80dc835d6857fa4e76f0f0cec27"
+  },
+  "unroll_replay/step30_again.npz": {
+    "bytes": 3612567,
+    "sha256": "5860bfe80f0e1a22ab1ba7f8d848dca3ff29f80dc835d6857fa4e76f0f0cec27"
+  },
+  "unroll_replay/step50.npz": {
+    "bytes": 3668690,
+    "sha256": "d03e188f890a539993a7ad6daf86075ea4e2145469f6468a7eb600b6fa373a9f"
+  }
+}

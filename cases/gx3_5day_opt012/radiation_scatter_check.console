@@ -1,0 +1,25 @@
+PREPARE 30 baseline
+PREPARED 30 baseline 9.185683456016704
+PREPARE 30 candidate
+PREPARED 30 candidate 209.71593206003308
+RESULT 30 {'baseline': 25.05125745665282, 'candidate': 24.01521900901571} {'baseline': 29.379283328307793, 'candidate': 26.22136723366566}
+PREPARE 50 baseline
+PREPARED 50 baseline 0.03645074297674
+PREPARE 50 candidate
+PREPARED 50 candidate 0.030442491988651454
+RESULT 50 {'baseline': 25.043345929589123, 'candidate': 24.160814471542835} {'baseline': 25.867106715062015, 'candidate': 25.01188941532746}
+BOUNDARY no_ice baseline
+BOUNDARY no_ice candidate
+PASS no_ice
+BOUNDARY night baseline
+BOUNDARY night candidate
+PASS night
+BOUNDARY dense_ice baseline
+BOUNDARY dense_ice candidate
+PASS dense_ice
+BOUNDARY no_ice_again baseline
+BOUNDARY no_ice_again candidate
+PASS no_ice_again
+BOUNDARY original baseline
+BOUNDARY original candidate
+PASS original

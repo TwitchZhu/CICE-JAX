@@ -1,0 +1,34 @@
+diff --git a/cicecore/cicedyn/general/ice_step_mod.py b/cicecore/cicedyn/general/ice_step_mod.py
+index 6cc0a2a..4acf5ba 100644
+--- a/cicecore/cicedyn/general/ice_step_mod.py
++++ b/cicecore/cicedyn/general/ice_step_mod.py
+@@ -1746,16 +1746,19 @@ def _step_radiation_compiled(pytree, config, dt, yday, msec, batch_size=0):
+                 empty_options = dict(options_dEdd, radiation_skip_ice=True)
+                 empty = jax.vmap(lambda *args: icepack_step_radiation_jax(
+                     *args, column["swgrid"], column["igrid"], data, empty_options, params))
+-                outputs = jax.lax.map(
+-                    lambda item: jax.lax.cond(
+-                        item[0] * batch_size < count,
+-                        lambda values: advance(*values), lambda values: empty(*values), item[1]),
+-                    (jnp.arange(groups), packed))
+-                targets = jnp.where(jnp.arange(groups * batch_size) < size, indices, size)
+-                outputs = tuple(
+-                    jnp.zeros((size,) + value.shape[2:], dtype=value.dtype).at[targets].set(
+-                        value.reshape((groups * batch_size,) + value.shape[2:]), mode="drop")
+-                    for value in outputs)
++                # Keep background outputs in grid order and replace only active batches.
++                def update_batch(group, outputs):
++                    def solve(outputs):
++                        advanced = advance(*(value[group] for value in packed))
++                        positions = group * batch_size + jnp.arange(batch_size)
++                        # Padded entries must not overwrite physical cell zero.
++                        targets = jnp.where(positions < size, indices[positions], size)
++                        return tuple(value.at[targets].set(changes, mode="drop")
++                                     for value, changes in zip(outputs, advanced))
++                    return jax.lax.cond(group * batch_size < count, solve,
++                                        lambda values: values, outputs)
++
++                outputs = jax.lax.fori_loop(0, groups, update_batch, empty(*flattened))
+             else:
+                 outputs = advance(*flattened)
+             shaped = tuple(value.reshape((nx, ny, ncat) + value.shape[1:])

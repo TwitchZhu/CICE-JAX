@@ -1,0 +1,50 @@
+{
+  "identical_source_and_configuration": true,
+  "steps": [
+    31,
+    60
+  ],
+  "all_outputs_match_previous_round": true,
+  "equal_variables_per_run": 241,
+  "pairs": [
+    {
+      "baseline": "rad_baseline1",
+      "candidate": "rad_candidate1",
+      "baseline_ms": 222.00683333333333,
+      "candidate_ms": 197.17043333333334,
+      "reduction_percent": 11.187223216102204,
+      "physics_baseline_ms": 172.0087032726345,
+      "physics_candidate_ms": 172.05914615963897,
+      "forcing_baseline_ms": 33.56748850007231,
+      "forcing_candidate_ms": 8.155023391979435,
+      "gpu_baseline": 63.82608695652174,
+      "gpu_candidate": 72.52631578947368
+    },
+    {
+      "baseline": "rad_baseline2",
+      "candidate": "rad_candidate2",
+      "baseline_ms": 197.2428,
+      "candidate_ms": 195.92896666666667,
+      "reduction_percent": 0.6660995145745807,
+      "physics_baseline_ms": 172.96840731287375,
+      "physics_candidate_ms": 171.3992874332083,
+      "forcing_baseline_ms": 7.9454642642910285,
+      "forcing_candidate_ms": 7.980002656889458,
+      "gpu_baseline": 73.26315789473684,
+      "gpu_candidate": 72.16666666666667
+    },
+    {
+      "baseline": "rad_baseline3",
+      "candidate": "rad_candidate3",
+      "baseline_ms": 197.64399999999998,
+      "candidate_ms": 196.9896,
+      "reduction_percent": 0.33110036226750017,
+      "physics_baseline_ms": 172.46554919208089,
+      "physics_candidate_ms": 172.23335541396713,
+      "forcing_baseline_ms": 8.23355010167385,
+      "forcing_candidate_ms": 7.973911919786285,
+      "gpu_baseline": 73.26315789473684,
+      "gpu_candidate": 71.89473684210526
+    }
+  ]
+}

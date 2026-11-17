@@ -1,0 +1,111 @@
+CLEAR baseline
+PREPARE baseline
+FIRST_EXECUTE baseline
+PREPARED baseline
+CLEAR candidate
+PREPARE candidate
+FIRST_EXECUTE candidate
+PREPARED candidate
+COMPARE 30 baseline
+COMPARED 30 baseline
+COMPARE 30 candidate
+COMPARED 30 candidate
+EXECUTE 30 0 baseline
+EXECUTE 30 0 candidate
+EXECUTE 30 1 candidate
+EXECUTE 30 1 baseline
+EXECUTE 30 2 baseline
+EXECUTE 30 2 candidate
+EXECUTE 30 3 candidate
+EXECUTE 30 3 baseline
+EXECUTE 30 4 baseline
+EXECUTE 30 4 candidate
+EXECUTE 30 5 candidate
+EXECUTE 30 5 baseline
+EXECUTE 30 6 baseline
+EXECUTE 30 6 candidate
+EXECUTE 30 7 candidate
+EXECUTE 30 7 baseline
+EXECUTE 30 8 baseline
+EXECUTE 30 8 candidate
+EXECUTE 30 9 candidate
+EXECUTE 30 9 baseline
+EXECUTE 30 10 baseline
+EXECUTE 30 10 candidate
+EXECUTE 30 11 candidate
+EXECUTE 30 11 baseline
+EXECUTE 30 12 baseline
+EXECUTE 30 12 candidate
+EXECUTE 30 13 candidate
+EXECUTE 30 13 baseline
+EXECUTE 30 14 baseline
+EXECUTE 30 14 candidate
+EXECUTE 30 15 candidate
+EXECUTE 30 15 baseline
+EXECUTE 30 16 baseline
+EXECUTE 30 16 candidate
+EXECUTE 30 17 candidate
+EXECUTE 30 17 baseline
+EXECUTE 30 18 baseline
+EXECUTE 30 18 candidate
+EXECUTE 30 19 candidate
+EXECUTE 30 19 baseline
+EXECUTE 30 20 baseline
+EXECUTE 30 20 candidate
+EXECUTE 30 21 candidate
+EXECUTE 30 21 baseline
+EXECUTE 30 22 baseline
+EXECUTE 30 22 candidate
+EXECUTE 30 23 candidate
+EXECUTE 30 23 baseline
+EXECUTE 30 24 baseline
+EXECUTE 30 24 candidate
+EXECUTE 30 25 candidate
+EXECUTE 30 25 baseline
+EXECUTE 30 26 baseline
+EXECUTE 30 26 candidate
+EXECUTE 30 27 candidate
+EXECUTE 30 27 baseline
+EXECUTE 30 28 baseline
+EXECUTE 30 28 candidate
+EXECUTE 30 29 candidate
+EXECUTE 30 29 baseline
+EXECUTE 30 30 baseline
+EXECUTE 30 30 candidate
+EXECUTE 30 31 candidate
+EXECUTE 30 31 baseline
+EXECUTE 30 32 baseline
+EXECUTE 30 32 candidate
+EXECUTE 30 33 candidate
+EXECUTE 30 33 baseline
+EXECUTE 30 34 baseline
+EXECUTE 30 34 candidate
+EXECUTE 30 35 candidate
+EXECUTE 30 35 baseline
+EXECUTE 30 36 baseline
+EXECUTE 30 36 candidate
+EXECUTE 30 37 candidate
+EXECUTE 30 37 baseline
+EXECUTE 30 38 baseline
+EXECUTE 30 38 candidate
+EXECUTE 30 39 candidate
+EXECUTE 30 39 baseline
+EXECUTE 30 40 baseline
+EXECUTE 30 40 candidate
+EXECUTE 30 41 candidate
+EXECUTE 30 41 baseline
+EXECUTE 30 42 baseline
+EXECUTE 30 42 candidate
+EXECUTE 30 43 candidate
+EXECUTE 30 43 baseline
+PASS 30
+COMPARE 50 baseline
+COMPARED 50 baseline
+COMPARE 50 candidate
+Fatal Python error: Segmentation fault
+
+Current thread 0x000070d49677d740 (most recent call first):
+  File "/home/twitch/miniconda3/envs/cice_jax/lib/python3.10/site-packages/jax/_src/stages.py", line 556 in __call__
+  File "/mnt/e/Code/CICE-JAX/cases/gx3_5day_opt012/probe_pair.py", line 56 in <module>
+
+Extension modules: jaxlib.cpu_feature_guard, numpy._core._multiarray_umath, numpy.linalg._umath_linalg, numpy.random._common, numpy.random.bit_generator, numpy.random._bounded_integers, numpy.random._mt19937, numpy.random.mtrand, numpy.random._philox, numpy.random._pcg64, numpy.random._sfc64, numpy.random._generator, cftime._cftime, netCDF4._netCDF4 (total: 14)

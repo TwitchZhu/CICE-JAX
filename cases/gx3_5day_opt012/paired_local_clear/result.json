@@ -1,0 +1,17 @@
+{
+  "options": {
+    "label": "paired_local_clear",
+    "clear_caches": false
+  },
+  "preparation": {
+    "baseline": 19.513024833984673,
+    "candidate": 31.762206263956614
+  },
+  "steps": [
+    {
+      "step": 30,
+      "exact": true,
+      "repeats": 44
+    }
+  ]
+}
