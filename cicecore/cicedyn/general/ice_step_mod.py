@@ -47,6 +47,7 @@ DEBUG_REPLAY_ATMO_PSI = False
 DEBUG_REPLAY_ATMO_MATH = False
 PROFILE_PICARD_STEPS = None
 PICARD_BATCH_STOP = False
+THERM1_PICARD_MERGE_SNOW = True
 THERM1_ACTIVE_CAPACITY = 0
 THERM1_GPU_CONTROL_FLOW = False
 RADIATION_BATCH_SIZE = 0
@@ -215,6 +216,8 @@ def step_therm1(pytree, static, timing=None):
     options["profile_picard"] = (
         PROFILE_PICARD_STEPS is not None and int(options["ktherm"]) == 2)
     options["picard_batch_stop"] = PICARD_BATCH_STOP and int(options["ktherm"]) == 2
+    if THERM1_PICARD_MERGE_SNOW and options["picard_batch_stop"]:
+        options["picard_merge_snow"] = True
     options["therm1_active_capacity"] = THERM1_ACTIVE_CAPACITY
     init = static["ice_init"]
     options["debug_model_ponds_inputs"] = (

@@ -1,0 +1,208 @@
+{
+  "cases": {
+    "baseline1": {
+      "exact_fields": 241,
+      "output_sha256": {
+        "history/iceh_ic.2008-01-01-00000.nc": "27a1d1cca19a5f297b918b7e43a1b2d55f8352fdee1be8afe21256ae8ccf4804",
+        "restart/iced.2008-01-06-00000.nc": "394a1db1d6c006b1755206e7b8db5f7a5c1950a2f1e9570f39047e348b278428",
+        "restart/iceh_rm.2008-01-06-00000.nc": "c44b63e01ada440d8cc8242a0834eb1aa4831c27f45c5442db3249f45dfb9186"
+      },
+      "window": {
+        "first_step": 31,
+        "last_step": 60,
+        "steps": 30,
+        "wall_mean_ms": 603.4154,
+        "wall_median_ms": 601.323,
+        "total": "TIMING_TOTAL completed=true compilation_measured=true wall_seconds=1039.565897 compile_seconds=805.614990 run_seconds=97.771726 output_seconds=26.322157 initialization_seconds=103.692214 profiler_control_seconds=6.109125 finalize_seconds=0.055599 other_seconds=0.000086",
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "profiling_seconds": 0.0,
+        "stages": {
+          "diagnostics": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 0.6862149263421694
+          },
+          "diagnostics.compute_gpu": {
+            "measured_steps": 1,
+            "execution_ms_per_window_step": 0.06215311586856842
+          },
+          "diagnostics.d2h": {
+            "measured_steps": 1,
+            "execution_ms_per_window_step": 0.018662090102831524
+          },
+          "diagnostics.log_points": {
+            "measured_steps": 1,
+            "execution_ms_per_window_step": 0.009813221792380014
+          },
+          "forcing": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 42.4817810455958
+          },
+          "forcing.cpu_read": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 27.258993747333687
+          },
+          "forcing.upload_prepare_gpu": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 14.83639720827341
+          },
+          "history": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 7.165710690120856
+          },
+          "history.accumulate_gpu": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 5.523521887759368
+          },
+          "history.reset_gpu": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 0.03810214499632517
+          },
+          "input_sync": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 0.7240372399489085
+          },
+          "physics": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 550.6841611738006
+          },
+          "physics.horizontal.evp": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 107.38209690898657
+          },
+          "status": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 1.003385769824187
+          },
+          "status.compute_gpu": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 0.49368465940157574
+          },
+          "status.d2h": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 0.47829076647758484
+          }
+        },
+        "gpu": {
+          "samples": 80,
+          "trim_seconds": 1,
+          "mean_percent": 91.8375,
+          "median_percent": 96.0,
+          "min_percent": 71.0,
+          "max_percent": 99.0,
+          "max_sample_gap_seconds": 0.20269080065190792
+        },
+        "notes": [
+          "GPU values are device-wide utilization samples, not per-module utilization or SM occupancy.",
+          "Sampling excludes one second at each window edge; device averaging periods may overlap.",
+          "Nested stages overlap their parents; detailed stage synchronization adds overhead.",
+          "Check compilation/output/profiling overlap and sampling gaps before comparing performance."
+        ]
+      }
+    },
+    "candidate1": {
+      "exact_fields": 241,
+      "output_sha256": {
+        "history/iceh_ic.2008-01-01-00000.nc": "27a1d1cca19a5f297b918b7e43a1b2d55f8352fdee1be8afe21256ae8ccf4804",
+        "restart/iced.2008-01-06-00000.nc": "394a1db1d6c006b1755206e7b8db5f7a5c1950a2f1e9570f39047e348b278428",
+        "restart/iceh_rm.2008-01-06-00000.nc": "c44b63e01ada440d8cc8242a0834eb1aa4831c27f45c5442db3249f45dfb9186"
+      },
+      "window": {
+        "first_step": 31,
+        "last_step": 60,
+        "steps": 30,
+        "wall_mean_ms": 571.3583333333333,
+        "wall_median_ms": 569.101,
+        "total": "TIMING_TOTAL completed=true compilation_measured=true wall_seconds=413.624617 compile_seconds=202.224752 run_seconds=82.998979 output_seconds=23.890574 initialization_seconds=100.934572 profiler_control_seconds=3.519253 finalize_seconds=0.056388 other_seconds=0.000098",
+        "compile_seconds": 0.0,
+        "output_seconds": 0.0,
+        "profiling_seconds": 0.0,
+        "stages": {
+          "diagnostics": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 0.5366193130612373
+          },
+          "diagnostics.compute_gpu": {
+            "measured_steps": 1,
+            "execution_ms_per_window_step": 0.08352715522050858
+          },
+          "diagnostics.d2h": {
+            "measured_steps": 1,
+            "execution_ms_per_window_step": 0.020938366651535034
+          },
+          "diagnostics.log_points": {
+            "measured_steps": 1,
+            "execution_ms_per_window_step": 0.009705933431784311
+          },
+          "forcing": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 35.93943485369285
+          },
+          "forcing.cpu_read": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 23.055998980998993
+          },
+          "forcing.upload_prepare_gpu": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 12.551642519732317
+          },
+          "history": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 5.996887447933356
+          },
+          "history.accumulate_gpu": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 4.982580492893855
+          },
+          "history.reset_gpu": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 0.023035767177740734
+          },
+          "input_sync": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 0.5282608171304067
+          },
+          "physics": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 527.0382239793738
+          },
+          "physics.horizontal.evp": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 106.97492671509583
+          },
+          "status": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 0.7746801401178042
+          },
+          "status.compute_gpu": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 0.34895818680524826
+          },
+          "status.d2h": {
+            "measured_steps": 30,
+            "execution_ms_per_window_step": 0.3949601824084918
+          }
+        },
+        "gpu": {
+          "samples": 76,
+          "trim_seconds": 1,
+          "mean_percent": 85.11842105263158,
+          "median_percent": 97.0,
+          "min_percent": 26.0,
+          "max_percent": 100.0,
+          "max_sample_gap_seconds": 0.20160767808556557
+        },
+        "notes": [
+          "GPU values are device-wide utilization samples, not per-module utilization or SM occupancy.",
+          "Sampling excludes one second at each window edge; device averaging periods may overlap.",
+          "Nested stages overlap their parents; detailed stage synchronization adds overhead.",
+          "Check compilation/output/profiling overlap and sampling gaps before comparing performance."
+        ]
+      }
+    }
+  },
+  "candidate_vs_baseline": {
+    "wall_time_change_percent": -5.312603335391608,
+    "gpu_change_percentage_points": -6.7190789473684305
+  }
+}

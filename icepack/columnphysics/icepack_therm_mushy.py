@@ -977,52 +977,11 @@ def two_stage_solver_snow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
                             potT, Qa, shcoef, lhcoef, qpond, qocn,
                             Spond, sss, q, dSdt, w, options,
                             parameters, coupled=None, picard_active=True):
-    """Try the previous surface state, then retry inconsistent columns."""
-    Tsf0, zqsn0, zqin0, zSin0 = Tsf, zqsn, zqin, zSin
-    melt_temperature = jnp.zeros_like(Tsf)
-    tolerance = 5.0e-4
-    ferrmax = 1.0e-3
-    semi_implicit = bool(options["semi_implicit_Tsfc"])
-    debug_diagnostics = bool(options.get("debug_model_ponds_inputs", False))
-    profile_picard = bool(options.get("profile_picard", False))
-    picard_axis_name = options.get("picard_axis_name")
-    cold_start = Tsf0 < melt_temperature
-    first_coupled = coupled
-
-    # Share the iteration loop across both starting surface states. Each column
-    # keeps its own boundary condition, convergence flag and retry decision.
-    first = picard_solver(
-        jnp.asarray(True), cold_start, jnp.where(cold_start, Tsf0, melt_temperature),
-        zqsn0, zqin0, zSin0, zTin, zTsn, phi,
-        dt, hilyr, hslyr, km, ks, Iswabs, Sswabs,
-        Tbot, fswint, fswsfc, rhoa, flw, potT, Qa,
-        shcoef, lhcoef, qpond, qocn, Spond, sss, q,
-        dSdt, w, semi_implicit, parameters, first_coupled,
-        debug_diagnostics=debug_diagnostics, profile_picard=profile_picard,
-        picard_axis_name=picard_axis_name, picard_active=picard_active)
-    keep_first = jnp.where(cold_start, first[0] < melt_temperature + tolerance,
-                           first[7] - first[13] < ferrmax)
-
-    def retry(_):
-        second = picard_solver(
-            jnp.asarray(True), ~cold_start, jnp.where(cold_start, melt_temperature, Tsf0),
-            zqsn0, zqin0, zSin0, zTin, zTsn, phi,
-            dt, hilyr, hslyr, km, ks, Iswabs, Sswabs,
-            Tbot, fswint, fswsfc, rhoa, flw, potT, Qa,
-            shcoef, lhcoef, qpond, qocn, Spond, sss, q,
-            dSdt, w, semi_implicit, parameters, coupled,
-            debug_diagnostics=debug_diagnostics, profile_picard=profile_picard,
-            picard_axis_name=picard_axis_name, picard_active=picard_active & ~keep_first)
-        if profile_picard:
-            second = (*second[:-2], jnp.stack((first[-2][0], second[-2][0])), second[-1])
-        consistent = first[-1] & jnp.where(
-            cold_start, second[7] - second[13] < ferrmax,
-            second[0] < melt_temperature + tolerance)
-        return second, consistent
-
-    result, consistent = lax.cond(keep_first, lambda _: (first, jnp.asarray(True)),
-                                  retry, operand=None)
-    return (*result[:-1], result[-1] & consistent)
+    """Advance a snow-covered column with an optional surface-state retry."""
+    return _two_stage_solver(
+        True, Tsf, zqsn, zqin, zSin, zTin, zTsn, phi, dt, hilyr, hslyr, km, ks,
+        Iswabs, Sswabs, Tbot, fswint, fswsfc, rhoa, flw, potT, Qa, shcoef, lhcoef,
+        qpond, qocn, Spond, sss, q, dSdt, w, options, parameters, coupled, picard_active)
 
 
 def two_stage_solver_nosnow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
@@ -1031,9 +990,27 @@ def two_stage_solver_nosnow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
                             potT, Qa, shcoef, lhcoef, qpond, qocn,
                             Spond, sss, q, dSdt, w, options,
                             parameters, coupled=None, picard_active=True):
+    """Advance a bare ice column with an optional surface-state retry."""
+    return _two_stage_solver(
+        False, Tsf, zqsn, zqin, zSin, zTin, zTsn, phi, dt, hilyr, hslyr, km, ks,
+        Iswabs, Sswabs, Tbot, fswint, fswsfc, rhoa, flw, potT, Qa, shcoef, lhcoef,
+        qpond, qocn, Spond, sss, q, dSdt, w, options, parameters, coupled, picard_active)
+
+
+def _two_stage_solver(lsnow, Tsf, zqsn, zqin, zSin, zTin, zTsn,
+                      phi, dt, hilyr, hslyr, km, ks, Iswabs, Sswabs,
+                      Tbot, fswint, fswsfc, rhoa, flw, potT, Qa,
+                      shcoef, lhcoef, qpond, qocn, Spond, sss, q, dSdt, w,
+                      options, parameters, coupled, picard_active):
     """Try the previous surface state, then retry inconsistent columns."""
     Tsf0, zqsn0, zqin0, zSin0 = Tsf, zqsn, zqin, zSin
-    melt_temperature = liquidus_temperature_mush_jax(zSin0[0])
+    has_snow = jnp.asarray(lsnow)
+    if lsnow is True:
+        melt_temperature = jnp.zeros_like(Tsf0)
+    else:
+        ice_liquidus = liquidus_temperature_mush_jax(zSin0[0])
+        melt_temperature = ice_liquidus if lsnow is False else jnp.where(
+            has_snow, jnp.zeros_like(Tsf0), ice_liquidus)
     tolerance = 5.0e-4
     ferrmax = 1.0e-3
     semi_implicit = bool(options["semi_implicit_Tsfc"])
@@ -1042,20 +1019,22 @@ def two_stage_solver_nosnow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
     picard_axis_name = options.get("picard_axis_name")
     cold_start = Tsf0 < melt_temperature
     first_coupled = coupled
-    if semi_implicit:
+    if semi_implicit and lsnow is not True:
         first_coupled = dict(coupled)
         delta = melt_temperature - Tsf0
+        # The first melting solve shifts the supplied fluxes only over bare ice.
+        keep_coupled = cold_start if lsnow is False else cold_start | has_snow
         first_coupled["fsurf_cpl"] = jnp.where(
-            cold_start, coupled["fsurf_cpl"],
+            keep_coupled, coupled["fsurf_cpl"],
             coupled["fsurf_cpl"] + coupled["dfsurfdTs_cpl"] * delta)
         first_coupled["flat_cpl"] = jnp.where(
-            cold_start, coupled["flat_cpl"],
+            keep_coupled, coupled["flat_cpl"],
             coupled["flat_cpl"] + coupled["dflatdTs_cpl"] * delta)
 
     # Share the iteration loop across both starting surface states. Each column
     # keeps its own boundary condition, convergence flag and retry decision.
     first = picard_solver(
-        jnp.asarray(False), cold_start, jnp.where(cold_start, Tsf0, melt_temperature),
+        has_snow, cold_start, jnp.where(cold_start, Tsf0, melt_temperature),
         zqsn0, zqin0, zSin0, zTin, zTsn, phi,
         dt, hilyr, hslyr, km, ks, Iswabs, Sswabs,
         Tbot, fswint, fswsfc, rhoa, flw, potT, Qa,
@@ -1068,7 +1047,7 @@ def two_stage_solver_nosnow(Tsf, zqsn, zqin, zSin, zTin, zTsn,
 
     def retry(_):
         second = picard_solver(
-            jnp.asarray(False), ~cold_start, jnp.where(cold_start, melt_temperature, Tsf0),
+            has_snow, ~cold_start, jnp.where(cold_start, melt_temperature, Tsf0),
             zqsn0, zqin0, zSin0, zTin, zTsn, phi,
             dt, hilyr, hslyr, km, ks, Iswabs, Sswabs,
             Tbot, fswint, fswsfc, rhoa, flw, potT, Qa,
@@ -1160,7 +1139,16 @@ def temperature_changes_salinity(dt, rhoa, flw, potT, Qa,
             Spond, sss, q, dSdt, w, options, parameters,
             coupled, picard_active=picard_active & ~lsnow)
 
-    solver_result = lax.cond(lsnow, snow_column, bare_column, operand=None)
+    if options.get("picard_merge_snow", False) and options.get("picard_axis_name") is not None:
+        # One batch-wide convergence check covers both snow states. Each
+        # column still selects its own heat matrix and freezes on convergence.
+        solver_result = _two_stage_solver(
+            lsnow, Tsf, zqsn, zqin, zSin, zTin, zTsn, phi, dt, hilyr, hslyr,
+            km, ks, Iswabs, Sswabs, Tbot, fswint, fswsfc, rhoa, flw, potT, Qa,
+            shcoef, lhcoef, qpond, qocn, Spond, sss, q, dSdt, w, options,
+            parameters, coupled, picard_active)
+    else:
+        solver_result = lax.cond(lsnow, snow_column, bare_column, operand=None)
     if bool(options.get("profile_picard", False)):
         picard_iterations = solver_result[-2]
         solver_result = (*solver_result[:-2], solver_result[-1])

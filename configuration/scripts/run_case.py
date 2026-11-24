@@ -17,6 +17,9 @@ parser.add_argument("--therm1-batch-size", type=int, default=0,
                     help="Experimental active-cell therm1 batches; 0 uses the full-grid solver.")
 parser.add_argument("--therm1-gpu-control-flow", action="store_true",
                     help="Experimental therm1 GPU conditional/while graphs; requires compatible CUDA support.")
+parser.add_argument("--therm1-picard-merge-snow", action=argparse.BooleanOptionalAction,
+                    default=True,
+                    help="Share Picard batch checks across snowy and bare ice columns (default: enabled).")
 parser.add_argument("--radiation-batch-size", type=int, default=0,
                     help="Experimental active-category radiation batches; 0 uses the full-grid solver.")
 parser.add_argument("--therm2-rebin-guard", action="store_true",
@@ -86,6 +89,7 @@ ice_step_mod.DEBUG_REPLAY_ATMO_PSI = False
 ice_step_mod.DEBUG_REPLAY_ATMO_MATH = False
 ice_step_mod.PROFILE_PICARD_STEPS = PROFILE_STEPS if PROFILE_PICARD else None
 ice_step_mod.PICARD_BATCH_STOP = PICARD_BATCH_STOP
+ice_step_mod.THERM1_PICARD_MERGE_SNOW = args.therm1_picard_merge_snow
 ice_step_mod.THERM1_ACTIVE_CAPACITY = args.therm1_batch_size
 ice_step_mod.THERM1_GPU_CONTROL_FLOW = args.therm1_gpu_control_flow
 ice_step_mod.RADIATION_BATCH_SIZE = args.radiation_batch_size
@@ -114,6 +118,7 @@ with log_path.open("w", encoding="utf-8") as log:
             print("Radiation active-category batch size (0=full grid):", args.radiation_batch_size)
             print("Picard batch convergence guard:", PICARD_BATCH_STOP,
                   "schedule=4+12x8" if PICARD_BATCH_STOP else "schedule=100")
+            print("Picard shared snow and bare ice checks:", args.therm1_picard_merge_snow)
             print("Detailed physics timing steps:", DETAILED_PHYSICS_STEPS)
             print("Cleanup category loop unroll:", CLEANUP_CATEGORY_UNROLL)
             print("Rebin static tracer recovery:", REBIN_STATIC_TRACERS)
