@@ -169,8 +169,20 @@ def evp_subcycles(fields, strength, cdn_ocnU, grid, shared, params,
             stress_fields, stress_terms, cdn_ocnU,
             grid["uarear"], current["iceXmask"], params, dyn_params)
         for name in ("uvel", "vvel"):
-            updated[name] = ice_halo_update_jax(
-                updated[name], "U", "vector", halo_static, iglob)
+            if ew.strip() == "cyclic" and ns.strip() == "open":
+                # Only the two side strips change. Preserve the open-edge corners.
+                ilo, ihi, jlo, jhi = bounds
+                velocity = updated[name]
+                west = velocity[ilo - ghost:ilo].at[:, jlo:jhi + 1].set(
+                    velocity[ihi - ghost + 1:ihi + 1, jlo:jhi + 1])
+                east = velocity[ihi + 1:ihi + ghost + 1].at[:, jlo:jhi + 1].set(
+                    velocity[ilo:ilo + ghost, jlo:jhi + 1])
+                updated[name] = jnp.concatenate((
+                    velocity[:ilo - ghost], west, velocity[ilo:ihi + 1],
+                    east, velocity[ihi + ghost + 1:]), axis=0)
+            else:
+                updated[name] = ice_halo_update_jax(
+                    updated[name], "U", "vector", halo_static, iglob)
         return updated
 
     return jax.lax.fori_loop(0, ndte, momentum_substep, fields, unroll=4)

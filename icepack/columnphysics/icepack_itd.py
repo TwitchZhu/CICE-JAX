@@ -856,8 +856,7 @@ def _cleanup_itd_jax(dt, hin_max, aicen, trcrn, vicen, vsnon,
                              jnp.where(aice > 0.0, aice, 1.0), 0.0)
 
         def correct_excess_category(n, carry):
-            (aicen, vicen, vsnon, fpond, fresh, fsalt, fhocn,
-             faero_ocn, fiso_ocn, flux_bio) = carry
+            fpond, fresh, fsalt, fhocn, faero_ocn, fiso_ocn, flux_bio = carry
             if bool(flags["tr_pond_topo"]):
                 fpond = fpond - (aicen[n] * trcrn[int(flags["nt_apnd"]), n]
                                  * trcrn[int(flags["nt_hpnd"]), n]
@@ -914,45 +913,37 @@ def _cleanup_itd_jax(dt, hin_max, aicen, trcrn, vicen, vsnon,
                 salinity = parameters["ice_ref_salinity"]
             fsalt = (fsalt + parameters["rhoi"] * vicen[n] * salinity
                      * parameters["p001"] * fraction / dt)
-            aicen = aicen.at[n].set(aicen[n] * (1.0 - fraction))
-            vicen = vicen.at[n].set(vicen[n] * (1.0 - fraction))
-            vsnon = vsnon.at[n].set(vsnon[n] * (1.0 - fraction))
-            return (aicen, vicen, vsnon, fpond, fresh, fsalt, fhocn,
-                    faero_ocn, fiso_ocn, flux_bio)
+            return fpond, fresh, fsalt, fhocn, faero_ocn, fiso_ocn, flux_bio
 
-        (aicen, vicen, vsnon, fpond, fresh, fsalt, fhocn,
-         faero_ocn, fiso_ocn, flux_bio) = lax.fori_loop(
+        (fpond, fresh, fsalt, fhocn, faero_ocn, fiso_ocn, flux_bio) = lax.fori_loop(
             0, ncat, correct_excess_category,
-            (aicen, vicen, vsnon, fpond, fresh, fsalt, fhocn,
-             faero_ocn, fiso_ocn, flux_bio), unroll=category_unroll)
+            (fpond, fresh, fsalt, fhocn, faero_ocn, fiso_ocn, flux_bio),
+            unroll=category_unroll)
+        aicen = (aicen * (1.0 - fraction)).astype(aicen.dtype)
+        vicen = (vicen * (1.0 - fraction)).astype(vicen.dtype)
+        vsnon = (vsnon * (1.0 - fraction)).astype(vsnon.dtype)
         # Keep the category-removal increments in aice0, as in Fortran.
         aice = jnp.where(excess, 1.0, aice)
         aice0 = jnp.where(excess, 0.0, aice0)
 
     # CICE also removes an entire snow column if any snow layer has an
     # impossible temperature. The removed snow enters the ocean budgets.
+    snow_layers = slice(int(flags["nt_qsno"]), int(flags["nt_qsno"]) + nslyr)
+    area_present = aicen > puny
+    deep_snow = vsnon / jnp.where(area_present, aicen, 1.0) > parameters["hs_min"]
+    enthalpy = jnp.where(deep_snow, trcrn[snow_layers],
+                         -parameters["rhos"] * parameters["Lfresh"])
+    maximum = jnp.where(
+        deep_snow, -enthalpy * puny * nslyr /
+        jnp.where(vsnon > 0.0, parameters["rhos"] * parameters["cp_ice"] * vsnon, 1.0),
+        puny)
+    temperature = (parameters["Lfresh"] + enthalpy / parameters["rhos"]) / parameters["cp_ice"]
+    invalid_snow = area_present & jnp.any(
+        (temperature < parameters["Tmin"]) | (temperature > maximum), axis=0)
+
     def remove_invalid_snow(n, carry):
-        (trcrn, vsnon, fresh, fhocn, faero_ocn, fiso_ocn, flux_bio) = carry
-        area_present = aicen[n] > puny
-        snow_depth = vsnon[n] / jnp.where(area_present, aicen[n], 1.0)
-        zap_snow = jnp.asarray(False)
-        for k in range(nslyr):
-            enthalpy = trcrn[int(flags["nt_qsno"]) + k, n]
-            deep_snow = snow_depth > parameters["hs_min"]
-            checked_enthalpy = jnp.where(
-                deep_snow, enthalpy,
-                -parameters["rhos"] * parameters["Lfresh"])
-            maximum = jnp.where(
-                deep_snow,
-                -checked_enthalpy * puny * nslyr /
-                jnp.where(vsnon[n] > 0.0,
-                          parameters["rhos"] * parameters["cp_ice"]
-                          * vsnon[n], 1.0), puny)
-            temperature = (parameters["Lfresh"] + checked_enthalpy
-                           / parameters["rhos"]) / parameters["cp_ice"]
-            zap_snow = zap_snow | (area_present
-                                  & ((temperature < parameters["Tmin"])
-                                     | (temperature > maximum)))
+        fresh, fhocn, faero_ocn, fiso_ocn, flux_bio = carry
+        zap_snow = invalid_snow[n]
         if bool(flags["tr_aero"]):
             for it in range(int(flags["n_aero"])):
                 slot = int(flags["nt_aero"]) + 4 * it
@@ -977,17 +968,15 @@ def _cleanup_itd_jax(dt, hin_max, aicen, trcrn, vicen, vsnon,
             slot = int(flags["nt_qsno"]) + k
             fhocn = fhocn + jnp.where(
                 zap_snow, trcrn[slot, n] * vsnon[n] / (nslyr * dt), 0.0)
-            trcrn = trcrn.at[slot, n].set(jnp.where(
-                zap_snow, 0.0, trcrn[slot, n]))
         fresh = fresh + jnp.where(
             zap_snow, parameters["rhos"] * vsnon[n] / dt, 0.0)
-        vsnon = vsnon.at[n].set(jnp.where(zap_snow, 0.0, vsnon[n]))
-        return (trcrn, vsnon, fresh, fhocn, faero_ocn, fiso_ocn, flux_bio)
+        return fresh, fhocn, faero_ocn, fiso_ocn, flux_bio
 
-    (trcrn, vsnon, fresh, fhocn, faero_ocn, fiso_ocn, flux_bio) = lax.fori_loop(
+    (fresh, fhocn, faero_ocn, fiso_ocn, flux_bio) = lax.fori_loop(
         0, ncat, remove_invalid_snow,
-        (trcrn, vsnon, fresh, fhocn, faero_ocn, fiso_ocn, flux_bio),
-        unroll=category_unroll)
+        (fresh, fhocn, faero_ocn, fiso_ocn, flux_bio), unroll=category_unroll)
+    trcrn = trcrn.at[snow_layers].set(jnp.where(invalid_snow, 0.0, trcrn[snow_layers]))
+    vsnon = jnp.where(invalid_snow, 0.0, vsnon)
     result = (aicen, trcrn, vicen, vsnon, aice0, aice,
               first_ice, fpond, fresh, fsalt, fhocn,
               faero_ocn, fiso_ocn, flux_bio, failed)
