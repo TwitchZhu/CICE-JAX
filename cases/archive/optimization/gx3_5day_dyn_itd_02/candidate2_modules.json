@@ -1,0 +1,32 @@
+{
+  "step30": {
+    "_evp_bgrid_compiled": {
+      "graphs": 64,
+      "standalone_kernel_ids": 1,
+      "kernels": 1387,
+      "gpu_active_ms": 30.68563200000097,
+      "gap_ms": 0.8411629999990254
+    },
+    "_therm2_columns_compiled": {
+      "graphs": 27,
+      "standalone_kernel_ids": 100,
+      "kernels": 548,
+      "gpu_active_ms": 14.09858800000025,
+      "gap_ms": 2.5494299999997603
+    },
+    "_ridge_columns_compiled": {
+      "graphs": 11,
+      "standalone_kernel_ids": 4,
+      "kernels": 212,
+      "gpu_active_ms": 4.59714100000009,
+      "gap_ms": 2.9712879999998987
+    }
+  },
+  "stage_ms_steps3_7": {
+    "physics.therm2": 23.810377018526196,
+    "physics.horizontal.evp": 32.95838958583772,
+    "physics.horizontal.transport": 14.916731184348464,
+    "physics.horizontal": 52.49710320495069,
+    "physics.ridge": 12.1125518810004
+  }
+}

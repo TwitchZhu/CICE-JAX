@@ -1,0 +1,335 @@
+{
+  "archive": "cases/archive/optimization",
+  "suites": [
+    {
+      "suite": "gx3_5day_opt015",
+      "files_before": 103,
+      "bytes_before": 304165024
+    },
+    {
+      "suite": "gx3_5day_update_buffers_20261126_local01",
+      "files_before": 110,
+      "bytes_before": 544070747
+    },
+    {
+      "suite": "gx3_5day_short_graphs_01",
+      "files_before": 118,
+      "bytes_before": 450659799
+    },
+    {
+      "suite": "gx3_5day_dyn_itd_01",
+      "files_before": 993,
+      "bytes_before": 491580199
+    },
+    {
+      "suite": "gx3_5day_dyn_itd_02",
+      "files_before": 989,
+      "bytes_before": 400754607
+    }
+  ],
+  "removed_directories": [
+    {
+      "path": "gx3_5day_update_buffers_20261126_local01/.jax_cache",
+      "files": 12,
+      "bytes": 18127341
+    },
+    {
+      "path": "gx3_5day_short_graphs_01/.jax_cache",
+      "files": 24,
+      "bytes": 31951270
+    },
+    {
+      "path": "gx3_5day_dyn_itd_01/.jax_cache",
+      "files": 37,
+      "bytes": 45497739
+    },
+    {
+      "path": "gx3_5day_dyn_itd_01/__pycache__",
+      "files": 1,
+      "bytes": 36983
+    },
+    {
+      "path": "gx3_5day_dyn_itd_01/validate_upload",
+      "files": 433,
+      "bytes": 10553611
+    },
+    {
+      "path": "gx3_5day_dyn_itd_01/validate_upload_lf",
+      "files": 429,
+      "bytes": 10453325
+    },
+    {
+      "path": "gx3_5day_dyn_itd_02/.jax_cache",
+      "files": 50,
+      "bytes": 59048441
+    },
+    {
+      "path": "gx3_5day_dyn_itd_02/validate_from_main",
+      "files": 437,
+      "bytes": 10544781
+    },
+    {
+      "path": "gx3_5day_dyn_itd_02/validate_upload",
+      "files": 429,
+      "bytes": 10453151
+    }
+  ],
+  "identical_netcdf_hardlinks": [
+    {
+      "path": "gx3_5day_opt015/run_b2/history/iceh_ic.2005-01-01-00000.nc",
+      "kept": "gx3_5day_opt015/run_b1/history/iceh_ic.2005-01-01-00000.nc",
+      "sha256": "BDE0B6AD93C54D05C723004DBEC43C8A5B4D7145F49709139335AC4E8CA41DA8",
+      "bytes": 4104828
+    },
+    {
+      "path": "gx3_5day_opt015/run_b2/restart/iced.2005-01-06-00000.nc",
+      "kept": "gx3_5day_opt015/run_b1/restart/iced.2005-01-06-00000.nc",
+      "sha256": "2A9FCC55E3A8898A6B2B607C0F1AB1855C76E7BCCAE65C307C28B9FE128FF252",
+      "bytes": 15407480
+    },
+    {
+      "path": "gx3_5day_opt015/run_b2/restart/iceh_rm.2005-01-06-00000.nc",
+      "kept": "gx3_5day_opt015/run_b1/restart/iceh_rm.2005-01-06-00000.nc",
+      "sha256": "C99B3CC9AF7609DFD3A260EC8F308A41E203F834669FF734FCA36AA101C1F882",
+      "bytes": 8374644
+    },
+    {
+      "path": "gx3_5day_opt015/run_c1/history/iceh_ic.2005-01-01-00000.nc",
+      "kept": "gx3_5day_opt015/run_b1/history/iceh_ic.2005-01-01-00000.nc",
+      "sha256": "BDE0B6AD93C54D05C723004DBEC43C8A5B4D7145F49709139335AC4E8CA41DA8",
+      "bytes": 4104828
+    },
+    {
+      "path": "gx3_5day_opt015/run_c1/restart/iced.2005-01-06-00000.nc",
+      "kept": "gx3_5day_opt015/run_b1/restart/iced.2005-01-06-00000.nc",
+      "sha256": "2A9FCC55E3A8898A6B2B607C0F1AB1855C76E7BCCAE65C307C28B9FE128FF252",
+      "bytes": 15407480
+    },
+    {
+      "path": "gx3_5day_opt015/run_c1/restart/iceh_rm.2005-01-06-00000.nc",
+      "kept": "gx3_5day_opt015/run_b1/restart/iceh_rm.2005-01-06-00000.nc",
+      "sha256": "C99B3CC9AF7609DFD3A260EC8F308A41E203F834669FF734FCA36AA101C1F882",
+      "bytes": 8374644
+    },
+    {
+      "path": "gx3_5day_opt015/run_c2/history/iceh_ic.2005-01-01-00000.nc",
+      "kept": "gx3_5day_opt015/run_b1/history/iceh_ic.2005-01-01-00000.nc",
+      "sha256": "BDE0B6AD93C54D05C723004DBEC43C8A5B4D7145F49709139335AC4E8CA41DA8",
+      "bytes": 4104828
+    },
+    {
+      "path": "gx3_5day_opt015/run_c2/restart/iced.2005-01-06-00000.nc",
+      "kept": "gx3_5day_opt015/run_b1/restart/iced.2005-01-06-00000.nc",
+      "sha256": "2A9FCC55E3A8898A6B2B607C0F1AB1855C76E7BCCAE65C307C28B9FE128FF252",
+      "bytes": 15407480
+    },
+    {
+      "path": "gx3_5day_opt015/run_c2/restart/iceh_rm.2005-01-06-00000.nc",
+      "kept": "gx3_5day_opt015/run_b1/restart/iceh_rm.2005-01-06-00000.nc",
+      "sha256": "C99B3CC9AF7609DFD3A260EC8F308A41E203F834669FF734FCA36AA101C1F882",
+      "bytes": 8374644
+    },
+    {
+      "path": "gx3_5day_update_buffers_20261126_local01/baseline2/history/iceh_ic.2008-01-01-00000.nc",
+      "kept": "gx3_5day_update_buffers_20261126_local01/baseline1/history/iceh_ic.2008-01-01-00000.nc",
+      "sha256": "5CF3486B85D24D271AF7C78D7531910227458A9F326B76A590F164B9A55EE417",
+      "bytes": 4104828
+    },
+    {
+      "path": "gx3_5day_update_buffers_20261126_local01/baseline2/restart/iced.2008-01-06-00000.nc",
+      "kept": "gx3_5day_update_buffers_20261126_local01/baseline1/restart/iced.2008-01-06-00000.nc",
+      "sha256": "1CADF8338C6405FFB76A6F68834A6D2164251B85F86DF1B8CDDF4ADB61A9D9AD",
+      "bytes": 15407480
+    },
+    {
+      "path": "gx3_5day_update_buffers_20261126_local01/baseline2/restart/iceh_rm.2008-01-06-00000.nc",
+      "kept": "gx3_5day_update_buffers_20261126_local01/baseline1/restart/iceh_rm.2008-01-06-00000.nc",
+      "sha256": "A580B9893D449A53C749FCD8AA35A2267BAE39B4B8CB1F1A4B24BF9745D01DC8",
+      "bytes": 8374644
+    },
+    {
+      "path": "gx3_5day_update_buffers_20261126_local01/candidate1/history/iceh_ic.2008-01-01-00000.nc",
+      "kept": "gx3_5day_update_buffers_20261126_local01/baseline1/history/iceh_ic.2008-01-01-00000.nc",
+      "sha256": "5CF3486B85D24D271AF7C78D7531910227458A9F326B76A590F164B9A55EE417",
+      "bytes": 4104828
+    },
+    {
+      "path": "gx3_5day_update_buffers_20261126_local01/candidate1/restart/iced.2008-01-06-00000.nc",
+      "kept": "gx3_5day_update_buffers_20261126_local01/baseline1/restart/iced.2008-01-06-00000.nc",
+      "sha256": "1CADF8338C6405FFB76A6F68834A6D2164251B85F86DF1B8CDDF4ADB61A9D9AD",
+      "bytes": 15407480
+    },
+    {
+      "path": "gx3_5day_update_buffers_20261126_local01/candidate1/restart/iceh_rm.2008-01-06-00000.nc",
+      "kept": "gx3_5day_update_buffers_20261126_local01/baseline1/restart/iceh_rm.2008-01-06-00000.nc",
+      "sha256": "A580B9893D449A53C749FCD8AA35A2267BAE39B4B8CB1F1A4B24BF9745D01DC8",
+      "bytes": 8374644
+    },
+    {
+      "path": "gx3_5day_update_buffers_20261126_local01/candidate2/history/iceh_ic.2008-01-01-00000.nc",
+      "kept": "gx3_5day_update_buffers_20261126_local01/baseline1/history/iceh_ic.2008-01-01-00000.nc",
+      "sha256": "5CF3486B85D24D271AF7C78D7531910227458A9F326B76A590F164B9A55EE417",
+      "bytes": 4104828
+    },
+    {
+      "path": "gx3_5day_update_buffers_20261126_local01/candidate2/restart/iced.2008-01-06-00000.nc",
+      "kept": "gx3_5day_update_buffers_20261126_local01/baseline1/restart/iced.2008-01-06-00000.nc",
+      "sha256": "1CADF8338C6405FFB76A6F68834A6D2164251B85F86DF1B8CDDF4ADB61A9D9AD",
+      "bytes": 15407480
+    },
+    {
+      "path": "gx3_5day_update_buffers_20261126_local01/candidate2/restart/iceh_rm.2008-01-06-00000.nc",
+      "kept": "gx3_5day_update_buffers_20261126_local01/baseline1/restart/iceh_rm.2008-01-06-00000.nc",
+      "sha256": "A580B9893D449A53C749FCD8AA35A2267BAE39B4B8CB1F1A4B24BF9745D01DC8",
+      "bytes": 8374644
+    },
+    {
+      "path": "gx3_5day_short_graphs_01/baseline2/history/iceh_ic.2008-01-01-00000.nc",
+      "kept": "gx3_5day_short_graphs_01/baseline1/history/iceh_ic.2008-01-01-00000.nc",
+      "sha256": "5CF3486B85D24D271AF7C78D7531910227458A9F326B76A590F164B9A55EE417",
+      "bytes": 4104828
+    },
+    {
+      "path": "gx3_5day_short_graphs_01/baseline2/restart/iced.2008-01-06-00000.nc",
+      "kept": "gx3_5day_short_graphs_01/baseline1/restart/iced.2008-01-06-00000.nc",
+      "sha256": "1CADF8338C6405FFB76A6F68834A6D2164251B85F86DF1B8CDDF4ADB61A9D9AD",
+      "bytes": 15407480
+    },
+    {
+      "path": "gx3_5day_short_graphs_01/baseline2/restart/iceh_rm.2008-01-06-00000.nc",
+      "kept": "gx3_5day_short_graphs_01/baseline1/restart/iceh_rm.2008-01-06-00000.nc",
+      "sha256": "A580B9893D449A53C749FCD8AA35A2267BAE39B4B8CB1F1A4B24BF9745D01DC8",
+      "bytes": 8374644
+    },
+    {
+      "path": "gx3_5day_short_graphs_01/candidate1/history/iceh_ic.2008-01-01-00000.nc",
+      "kept": "gx3_5day_short_graphs_01/baseline1/history/iceh_ic.2008-01-01-00000.nc",
+      "sha256": "5CF3486B85D24D271AF7C78D7531910227458A9F326B76A590F164B9A55EE417",
+      "bytes": 4104828
+    },
+    {
+      "path": "gx3_5day_short_graphs_01/candidate1/restart/iced.2008-01-06-00000.nc",
+      "kept": "gx3_5day_short_graphs_01/baseline1/restart/iced.2008-01-06-00000.nc",
+      "sha256": "1CADF8338C6405FFB76A6F68834A6D2164251B85F86DF1B8CDDF4ADB61A9D9AD",
+      "bytes": 15407480
+    },
+    {
+      "path": "gx3_5day_short_graphs_01/candidate1/restart/iceh_rm.2008-01-06-00000.nc",
+      "kept": "gx3_5day_short_graphs_01/baseline1/restart/iceh_rm.2008-01-06-00000.nc",
+      "sha256": "A580B9893D449A53C749FCD8AA35A2267BAE39B4B8CB1F1A4B24BF9745D01DC8",
+      "bytes": 8374644
+    },
+    {
+      "path": "gx3_5day_short_graphs_01/candidate2/history/iceh_ic.2008-01-01-00000.nc",
+      "kept": "gx3_5day_short_graphs_01/baseline1/history/iceh_ic.2008-01-01-00000.nc",
+      "sha256": "5CF3486B85D24D271AF7C78D7531910227458A9F326B76A590F164B9A55EE417",
+      "bytes": 4104828
+    },
+    {
+      "path": "gx3_5day_short_graphs_01/candidate2/restart/iced.2008-01-06-00000.nc",
+      "kept": "gx3_5day_short_graphs_01/baseline1/restart/iced.2008-01-06-00000.nc",
+      "sha256": "1CADF8338C6405FFB76A6F68834A6D2164251B85F86DF1B8CDDF4ADB61A9D9AD",
+      "bytes": 15407480
+    },
+    {
+      "path": "gx3_5day_short_graphs_01/candidate2/restart/iceh_rm.2008-01-06-00000.nc",
+      "kept": "gx3_5day_short_graphs_01/baseline1/restart/iceh_rm.2008-01-06-00000.nc",
+      "sha256": "A580B9893D449A53C749FCD8AA35A2267BAE39B4B8CB1F1A4B24BF9745D01DC8",
+      "bytes": 8374644
+    },
+    {
+      "path": "gx3_5day_dyn_itd_01/baseline2/history/iceh_ic.2008-01-01-00000.nc",
+      "kept": "gx3_5day_dyn_itd_01/baseline1/history/iceh_ic.2008-01-01-00000.nc",
+      "sha256": "5CF3486B85D24D271AF7C78D7531910227458A9F326B76A590F164B9A55EE417",
+      "bytes": 4104828
+    },
+    {
+      "path": "gx3_5day_dyn_itd_01/baseline2/restart/iced.2008-01-06-00000.nc",
+      "kept": "gx3_5day_dyn_itd_01/baseline1/restart/iced.2008-01-06-00000.nc",
+      "sha256": "1CADF8338C6405FFB76A6F68834A6D2164251B85F86DF1B8CDDF4ADB61A9D9AD",
+      "bytes": 15407480
+    },
+    {
+      "path": "gx3_5day_dyn_itd_01/baseline2/restart/iceh_rm.2008-01-06-00000.nc",
+      "kept": "gx3_5day_dyn_itd_01/baseline1/restart/iceh_rm.2008-01-06-00000.nc",
+      "sha256": "A580B9893D449A53C749FCD8AA35A2267BAE39B4B8CB1F1A4B24BF9745D01DC8",
+      "bytes": 8374644
+    },
+    {
+      "path": "gx3_5day_dyn_itd_01/candidate1/history/iceh_ic.2008-01-01-00000.nc",
+      "kept": "gx3_5day_dyn_itd_01/baseline1/history/iceh_ic.2008-01-01-00000.nc",
+      "sha256": "5CF3486B85D24D271AF7C78D7531910227458A9F326B76A590F164B9A55EE417",
+      "bytes": 4104828
+    },
+    {
+      "path": "gx3_5day_dyn_itd_01/candidate1/restart/iced.2008-01-06-00000.nc",
+      "kept": "gx3_5day_dyn_itd_01/baseline1/restart/iced.2008-01-06-00000.nc",
+      "sha256": "1CADF8338C6405FFB76A6F68834A6D2164251B85F86DF1B8CDDF4ADB61A9D9AD",
+      "bytes": 15407480
+    },
+    {
+      "path": "gx3_5day_dyn_itd_01/candidate1/restart/iceh_rm.2008-01-06-00000.nc",
+      "kept": "gx3_5day_dyn_itd_01/baseline1/restart/iceh_rm.2008-01-06-00000.nc",
+      "sha256": "A580B9893D449A53C749FCD8AA35A2267BAE39B4B8CB1F1A4B24BF9745D01DC8",
+      "bytes": 8374644
+    },
+    {
+      "path": "gx3_5day_dyn_itd_01/candidate2/history/iceh_ic.2008-01-01-00000.nc",
+      "kept": "gx3_5day_dyn_itd_01/baseline1/history/iceh_ic.2008-01-01-00000.nc",
+      "sha256": "5CF3486B85D24D271AF7C78D7531910227458A9F326B76A590F164B9A55EE417",
+      "bytes": 4104828
+    },
+    {
+      "path": "gx3_5day_dyn_itd_01/candidate2/restart/iced.2008-01-06-00000.nc",
+      "kept": "gx3_5day_dyn_itd_01/baseline1/restart/iced.2008-01-06-00000.nc",
+      "sha256": "1CADF8338C6405FFB76A6F68834A6D2164251B85F86DF1B8CDDF4ADB61A9D9AD",
+      "bytes": 15407480
+    },
+    {
+      "path": "gx3_5day_dyn_itd_01/candidate2/restart/iceh_rm.2008-01-06-00000.nc",
+      "kept": "gx3_5day_dyn_itd_01/baseline1/restart/iceh_rm.2008-01-06-00000.nc",
+      "sha256": "A580B9893D449A53C749FCD8AA35A2267BAE39B4B8CB1F1A4B24BF9745D01DC8",
+      "bytes": 8374644
+    },
+    {
+      "path": "gx3_5day_dyn_itd_02/candidate1/history/iceh_ic.2008-01-01-00000.nc",
+      "kept": "gx3_5day_dyn_itd_02/baseline2/history/iceh_ic.2008-01-01-00000.nc",
+      "sha256": "5CF3486B85D24D271AF7C78D7531910227458A9F326B76A590F164B9A55EE417",
+      "bytes": 4104828
+    },
+    {
+      "path": "gx3_5day_dyn_itd_02/candidate1/restart/iced.2008-01-06-00000.nc",
+      "kept": "gx3_5day_dyn_itd_02/baseline2/restart/iced.2008-01-06-00000.nc",
+      "sha256": "1CADF8338C6405FFB76A6F68834A6D2164251B85F86DF1B8CDDF4ADB61A9D9AD",
+      "bytes": 15407480
+    },
+    {
+      "path": "gx3_5day_dyn_itd_02/candidate1/restart/iceh_rm.2008-01-06-00000.nc",
+      "kept": "gx3_5day_dyn_itd_02/baseline2/restart/iceh_rm.2008-01-06-00000.nc",
+      "sha256": "A580B9893D449A53C749FCD8AA35A2267BAE39B4B8CB1F1A4B24BF9745D01DC8",
+      "bytes": 8374644
+    },
+    {
+      "path": "gx3_5day_dyn_itd_02/candidate2/history/iceh_ic.2008-01-01-00000.nc",
+      "kept": "gx3_5day_dyn_itd_02/baseline2/history/iceh_ic.2008-01-01-00000.nc",
+      "sha256": "5CF3486B85D24D271AF7C78D7531910227458A9F326B76A590F164B9A55EE417",
+      "bytes": 4104828
+    },
+    {
+      "path": "gx3_5day_dyn_itd_02/candidate2/restart/iced.2008-01-06-00000.nc",
+      "kept": "gx3_5day_dyn_itd_02/baseline2/restart/iced.2008-01-06-00000.nc",
+      "sha256": "1CADF8338C6405FFB76A6F68834A6D2164251B85F86DF1B8CDDF4ADB61A9D9AD",
+      "bytes": 15407480
+    },
+    {
+      "path": "gx3_5day_dyn_itd_02/candidate2/restart/iceh_rm.2008-01-06-00000.nc",
+      "kept": "gx3_5day_dyn_itd_02/baseline2/restart/iceh_rm.2008-01-06-00000.nc",
+      "sha256": "A580B9893D449A53C749FCD8AA35A2267BAE39B4B8CB1F1A4B24BF9745D01DC8",
+      "bytes": 8374644
+    }
+  ],
+  "verified_retained_files": 461,
+  "removed_file_count": 1852.0,
+  "removed_file_bytes": 196666642.0,
+  "hardlinked_bytes": 390417328.0
+}
