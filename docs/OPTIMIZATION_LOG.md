@@ -404,6 +404,19 @@ RTX 3060 Ti 上，第一版 `d1e8530` 的两组整步变化为 −5.96% 和 +0.8
 
 [gx1 整步和输出核对](../cases/gx1_5day_3090/gx1_5day_evp_remap_20261126_202448/comparison.json) · [基线模块 trace 汇总](../cases/gx1_5day_3090/gx1_5day_evp_remap_20261126_202448/baseline1_modules.json) · [候选模块 trace 汇总](../cases/gx1_5day_3090/gx1_5day_evp_remap_20261126_202448/candidate1_modules.json) · [gx3 回放与整步记录](../cases/gx3_5day_evp_remap_01/results.md) · [可复现对照的脚本](../configuration/scripts/benchmark_gpu/gx1_evp_remap_compare.sh)
 
+## OPT-020　JAX 0.9.2、EVP 异步提交和柱物理同输入对照
+
+2026-11-26。实现位于本地实验分支 `codex/opt020-jax092-gpu`，基于 OPT-019（`5c695ba`），对应候选提交 `370cd7c` 和 trace 汇总提交 `5d6dc2a`。目标是降低单卡时间步墙钟，验证范围分为运行环境、同输入柱物理和 gx1 五天整场输出。3090 和近思 A800 的新版本收益及数值验收待实测。
+
+- **环境**。新增独立 Conda 环境 `cice_jax092`，使用 Linux Python 3.11、JAX/jaxlib 0.9.2、CUDA 12 和 x64。旧环境和旧 SIF 可继续作对照。近思升级时单独构建 `cice_jax092.sif`，计算节点通过 `--nv` 提供驱动。
+- **本地验证**。WSL Ubuntu 22.04、RTX 3060 Ti、驱动 610.88。实际安装 Python 3.11.18、JAX/jaxlib 和 CUDA 12 插件 0.9.2；浮点类型为 `float64` 的 GPU JIT 平方运算返回预期的八个结果，`pip check` 通过。XLA 在 WSL 输出内核驱动版本字符串格式提示，设备执行及同步返回成功。整步物理 GPU 统计另用已有 0.6.2 的 3090 第 30 步 trace 核对，物理跨度 410.97 ms，设备活动并集 311.64 ms（75.83%）；此数据属于 OPT-019。
+- **EVP 调度**。`--async-evp-timing` 在常规步骤省去仅为独立 EVP 计时设置的前后同步，物理步末仍等候设备完成，并保留错误检查。第 1–7 步及指定细分窗口仍同步测量 EVP。默认沿用同步基线。未测的 EVP 字段留空，Timer 19 记录其覆盖范围。
+- **柱物理**。therm1 比较有冰批量 4096、背景合并 4 批与有冰批量 8192、背景合并 2 批。两者的纯背景大组均容纳 16384 个格点。独立回放比较每个输出字段并另行统计 Picard 迭代；辐射回放比较批量 16384 与 32768。新增三对角求解与辐射层系数的 trace 名称，结合已有上下扫描及通量标签定位耗时。专用 GPU 内核以子过程实测为后续决策依据。
+- **对照与计时**。同一 0.9.2 环境依次运行同步基线、仅开启异步 EVP、仅增大 therm1 批量，共三次 gx1 五天、2008 年、各 120 步。第 30 步采集物理步 trace，第 31–60 步统计含强迫的整步墙钟和整卡利用率。设备活动覆盖率是有记录的设备活动区间在同步物理步内的并集。基线第 61 步额外捕获 therm1 和辐射输入供回放，全程执行分账含该次捕获。三组共享本次实验的编译缓存。
+- **数值与采纳**。`comparison.json` 单列从 0.6.2 OPT-019 到 0.9.2 同步基线的检查，两个 0.9.2 候选再分别与该同步基线逐变量比较。运行记录保留编译、执行和输出分账、设备采样及参数。新候选的验收指标为相同配置的整步耗时与数值结果。
+
+[gx1 一键对照及回传文件](../configuration/scripts/benchmark_gpu/README.md) · [服务器环境与 SIF 构建](SERVER_RUN.md) · [列物理重放程序](../configuration/scripts/benchmark_gpu/replay_column_batches.py) · [参考的 WRF-JAX 版本](https://github.com/Tongji-AOS/WRF-JAX/tree/1.1.28)
+
 ## 后续每轮必须补充的追踪字段
 
 沿用 `OPT-010`、`OPT-011` 顺序追加。失败原型采用对应轮次的 `-F1`、`-F2`，记录放弃理由。历史结果保留，补证据或更正数字时注明原因。
