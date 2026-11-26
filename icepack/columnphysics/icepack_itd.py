@@ -420,7 +420,7 @@ def _icepack_aggregate_jax(aicen, trcrn, vicen, vsnon, Tf,
 
 def shift_ice_jax(aicen, trcrn, vicen, vsnon, hicen,
                   donor, daice, dvice, Tf, layout, flags, options, parameters,
-                  static_tracers=False):
+                  static_tracers=False, active_boundary=None):
     """Transfer partial category area, ice volume, snow, and tracers."""
     ncat = aicen.shape[0]
     ntrcr = trcrn.shape[0]
@@ -490,7 +490,9 @@ def shift_ice_jax(aicen, trcrn, vicen, vsnon, hicen,
         return daice, dvice, failed
 
     failed = jnp.asarray(False)
-    if ncat > 1:
+    if active_boundary is not None:
+        daice, dvice, failed = check_boundary(active_boundary, (daice, dvice, failed))
+    elif ncat > 1:
         daice, dvice, failed = lax.fori_loop(
             0, ncat - 1, check_boundary, (daice, dvice, failed))
 
@@ -516,7 +518,10 @@ def shift_ice_jax(aicen, trcrn, vicen, vsnon, hicen,
         atrcrn = atrcrn.at[:, nr].add(carried)
         return aicen, vicen, vsnon, atrcrn
 
-    if ncat > 1:
+    if active_boundary is not None:
+        aicen, vicen, vsnon, atrcrn = transfer_boundary(
+            active_boundary, (aicen, vicen, vsnon, atrcrn))
+    elif ncat > 1:
         aicen, vicen, vsnon, atrcrn = lax.fori_loop(
             0, ncat - 1, transfer_boundary, (aicen, vicen, vsnon, atrcrn))
     present = aicen > puny
@@ -630,7 +635,8 @@ def rebin_jax(aicen, trcrn, vicen, vsnon, hin_max, Tf,
             aicen, trcrn, vicen, vsnon, hicen, error = shift_ice_jax(
                 aicen, trcrn, vicen, vsnon, hicen,
                 donors, daice, dvice, Tf,
-                layout, flags, options, parameters, static_tracers=static_tracers)
+                layout, flags, options, parameters, static_tracers=static_tracers,
+                active_boundary=n)
             return aicen, trcrn, vicen, vsnon, hicen, failed | error
 
         def shift_selected(current):

@@ -1347,6 +1347,7 @@ def _ridge_columns_compiled(fields, dt, ndtd, hin_max, parameters, config):
     axis_name = "ridge_cells" if options.get("ridge_batch_stop", False) else None
     if axis_name is not None:
         options["ridge_axis_name"] = axis_name
+        options["rebin_axis_name"] = axis_name
     return jax.vmap(lambda cell: icepack_step_ridge(
         dt, ndtd, hin_max, cell, layout, flags, options, parameters,
         flags.get("bio_index", ())), axis_name=axis_name)(fields)
