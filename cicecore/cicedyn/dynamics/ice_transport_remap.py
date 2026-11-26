@@ -334,17 +334,16 @@ def construct_fields(mm, tm, hm, tracer_type, depend, has_dependents,
     myav = jnp.where(mmask > 0.0, my * (1.0 / 12.0) / safe_mm, 0.0)
     if tm is None:
         return mc, mx, my, None, None, None
-    parents = jnp.asarray(depend, dtype=jnp.int32) - 1
-
-    def reconstruct(nt, carry, kind, has_children):
-        tc, tx, ty, mtxav, mtyav = carry
+    # Layout and parent indices are fixed at trace time. Keep parent moments
+    # as individual grid fields instead of carrying two full tracer buffers.
+    zero = jnp.zeros_like(mm, dtype=tm.dtype)
+    tc, tx, ty, mtxav, mtyav = ([zero] * tm.shape[-1] for _ in range(5))
+    for nt, (kind, has_children) in enumerate(zip(tracer_type, has_dependents)):
         field = tm[..., nt]
-
-        def independent_tracer(_):
+        if kind == 1:
             gx, gy = limited_gradient(field, mmask, mxav, myav, bounds, nghost)
             center = jnp.where(mmask > 0.0, field - gx * mxav - gy * myav, 0.0)
-
-            def parent_moments(_):
+            if has_children:
                 tracer_mask = mmask * (jnp.abs(field) > puny)
                 safe_product = jnp.where(tracer_mask > 0.0, mm * field, 1.0)
                 reciprocal = 1.0 / safe_product
@@ -352,38 +351,25 @@ def construct_fields(mm, tm, hm, tracer_type, depend, has_dependents,
                                      (mc * gx + mx * center) * (1.0 / 12.0) * reciprocal, 0.0)
                 center_y = jnp.where(tracer_mask > 0.0,
                                      (mc * gy + my * center) * (1.0 / 12.0) * reciprocal, 0.0)
-                return center_x, center_y
-
-            center_x, center_y = parent_moments(None) if has_children else (zeros, zeros)
-            return center, gx, gy, center_x, center_y
-
-        def dependent_tracer(_):
-            parent = parents[nt]
+                mtxav[nt] = center_x.astype(tm.dtype)
+                mtyav[nt] = center_y.astype(tm.dtype)
+        elif kind == 2:
+            parent = depend[nt] - 1
             tracer_mask = mmask * (jnp.abs(tm[..., parent]) > puny)
             gx, gy = limited_gradient(field, tracer_mask,
-                                      mtxav[..., parent], mtyav[..., parent], bounds, nghost)
+                                      mtxav[parent], mtyav[parent], bounds, nghost)
             center = jnp.where(mmask > 0.0,
-                               field - gx * mtxav[..., parent] - gy * mtyav[..., parent], 0.0)
-            return center, gx, gy, zeros, zeros
-
-        def twice_dependent_tracer(_):
+                               field - gx * mtxav[parent] - gy * mtyav[parent], 0.0)
+        elif kind == 3:
             center = jnp.where(mmask > 0.0, field, 0.0)
-            return center, zeros, zeros, zeros, zeros
-
-        values = (independent_tracer, dependent_tracer, twice_dependent_tracer)[kind - 1](None)
-        return tuple(array.at[..., nt].set(value)
-                     for array, value in zip(carry, values))
-
-    # Compile one branch per contiguous layout run; parents still precede children.
-    carry = tuple(jnp.zeros_like(tm) for _ in range(5))
-    layout = tuple(zip(tracer_type, has_dependents))
-    for (kind, has_children), group in groupby(range(len(layout)), key=layout.__getitem__):
-        indices = tuple(group)
-        carry = jax.lax.fori_loop(
-            indices[0], indices[-1] + 1,
-            partial(reconstruct, kind=kind, has_children=has_children), carry, unroll=4)
-    tc, tx, ty, _, _ = carry
-    return mc, mx, my, tc, tx, ty
+            gx = gy = zero
+        else:
+            raise ValueError("unknown remap tracer type: " + str(kind))
+        tc[nt], tx[nt], ty[nt] = (x.astype(tm.dtype) for x in (center, gx, gy))
+    if not tc:
+        empty = jnp.zeros_like(tm)
+        return mc, mx, my, empty, empty, empty
+    return mc, mx, my, jnp.stack(tc, axis=-1), jnp.stack(tx, axis=-1), jnp.stack(ty, axis=-1)
 
 
 def departure_points(uvel, vvel, dxu, dyu, HTN, HTE, dt, bounds, nghost):

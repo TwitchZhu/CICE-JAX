@@ -149,10 +149,73 @@ def stress_combinations(result, grid, shared, iceTmask):
     return jnp.where(iceTmask[..., None], stress_terms, 0.0)
 
 
+def _cyclic_velocity_halo(velocity, bounds, ghost):
+    """Wrap the side strips while preserving the open-edge corners."""
+    ilo, ihi, jlo, jhi = bounds
+    west = velocity[ilo - ghost:ilo].at[:, jlo:jhi + 1].set(
+        velocity[ihi - ghost + 1:ihi + 1, jlo:jhi + 1])
+    east = velocity[ihi + 1:ihi + ghost + 1].at[:, jlo:jhi + 1].set(
+        velocity[ilo:ilo + ghost, jlo:jhi + 1])
+    return jnp.concatenate((velocity[:ilo - ghost], west, velocity[ilo:ihi + 1],
+                            east, velocity[ihi + ghost + 1:]), axis=0)
+
+
 @partial(jax.jit, static_argnames=("ndte", "halo_config"))
 def evp_subcycles(fields, strength, cdn_ocnU, grid, shared, params,
                   dyn_params, iglob, ndte, halo_config):
-    """Run EVP substeps with a stable compiled function across time steps."""
+    """Omit a contiguous inactive row band when the fixed T and U masks allow it."""
+    bounds, ghost, nx, ew, ns = halo_config
+    ilo, ihi, jlo, jhi = bounds
+    height = jhi - jlo + 1
+    band = height // 2
+
+    def full_grid():
+        return _evp_grid_loop(fields, strength, cdn_ocnU, grid, shared, params,
+                              dyn_params, iglob, ndte, halo_config)
+
+    if ndte < 2 or band + 2 > height or ew != "cyclic" or ns != "open":
+        return full_grid()
+
+    # Both rows at the join must be inactive: stress reads the preceding
+    # U row, and the momentum update reads the following T row.
+    active = jnp.any(shared["iceTmask"] | fields["iceXmask"], axis=0)[jlo:jhi + 1]
+    prefix = jnp.pad(jnp.cumsum(active, dtype=jnp.int32), (1, 0))
+    width = band + 2
+    clear = prefix[width:] == prefix[:-width]
+    changed = ("uvel", "vvel", "strintx", "strinty", "taubx", "tauby") + tuple(
+        f"{stem}_{k}" for stem in ("stressp", "stressm", "stress12") for k in range(1, 5))
+
+    def compact_grid():
+        start = jlo + jnp.argmax(clear) + 1
+        rows = jnp.arange(strength.shape[1] - band)
+        rows = jnp.where(rows < start, rows, rows + band)
+
+        def pack(array):
+            return array[:, rows]
+
+        updates = _evp_grid_loop(
+            jax.tree.map(pack, fields), pack(strength), pack(cdn_ocnU),
+            jax.tree.map(pack, grid), jax.tree.map(pack, shared), params,
+            dyn_params, iglob, ndte, ((ilo, ihi, jlo, jhi - band), ghost, nx, ew, ns))
+        result = {}
+        for name in changed:
+            initial = fields[name]
+            if name in ("uvel", "vvel"):
+                # On omitted rows only the periodic velocity halo can change.
+                initial = _cyclic_velocity_halo(initial, bounds, ghost)
+            result[name] = initial.at[:, rows].set(updates[name], unique_indices=True)
+        return result
+
+    def dense_updates():
+        result = full_grid()
+        return {name: result[name] for name in changed}
+
+    return {**fields, **jax.lax.cond(jnp.any(clear), compact_grid, dense_updates)}
+
+
+def _evp_grid_loop(fields, strength, cdn_ocnU, grid, shared, params,
+                   dyn_params, iglob, ndte, halo_config):
+    """Advance the complete supplied grid with its local physical bounds."""
     bounds, ghost, nx, ew, ns = halo_config
     halo_static = {
         "ice_domain_size": {
@@ -170,16 +233,7 @@ def evp_subcycles(fields, strength, cdn_ocnU, grid, shared, params,
             grid["uarear"], current["iceXmask"], params, dyn_params)
         for name in ("uvel", "vvel"):
             if ew.strip() == "cyclic" and ns.strip() == "open":
-                # Only the two side strips change. Preserve the open-edge corners.
-                ilo, ihi, jlo, jhi = bounds
-                velocity = updated[name]
-                west = velocity[ilo - ghost:ilo].at[:, jlo:jhi + 1].set(
-                    velocity[ihi - ghost + 1:ihi + 1, jlo:jhi + 1])
-                east = velocity[ihi + 1:ihi + ghost + 1].at[:, jlo:jhi + 1].set(
-                    velocity[ilo:ilo + ghost, jlo:jhi + 1])
-                updated[name] = jnp.concatenate((
-                    velocity[:ilo - ghost], west, velocity[ilo:ihi + 1],
-                    east, velocity[ihi + ghost + 1:]), axis=0)
+                updated[name] = _cyclic_velocity_halo(updated[name], bounds, ghost)
             else:
                 updated[name] = ice_halo_update_jax(
                     updated[name], "U", "vector", halo_static, iglob)
