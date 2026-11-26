@@ -148,23 +148,19 @@ def summarize_module(name, host, gpu, host_by_id):
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("profile_dir", type=Path)
-    parser.add_argument("--physics-only", action="store_true",
-                        help="Report physics steps without requiring therm1 or radiation trace scopes.")
-    parser.add_argument("--expect-physics-steps", nargs=2, type=int, metavar=("FIRST", "LAST"),
-                        help="Check that all physics steps in the requested capture range are present.")
-    args = parser.parse_args()
-    if args.expect_physics_steps and not 1 <= args.expect_physics_steps[0] <= args.expect_physics_steps[1]:
-        parser.error("Expected step range requires 1 <= FIRST <= LAST")
-    traces = sorted(args.profile_dir.glob("plugins/profile/*/*.trace.json.gz"))
+def load_trace(profile_dir):
+    """Read host events and raw CUDA activity for whole-step and module reports."""
+    traces = sorted(profile_dir.glob("plugins/profile/*/*.trace.json.gz"))
     if len(traces) != 1:
-        parser.error(f"Expected one XLA trace in {args.profile_dir}, found {len(traces)}")
-    with gzip.open(traces[0], "rt", encoding="utf-8") as stream:
+        raise ValueError(f"Expected one XLA trace in {profile_dir}, found {len(traces)}")
+    trace = traces[0]
+    with gzip.open(trace, "rt", encoding="utf-8") as stream:
+        document = json.load(stream)
+        if not isinstance(document, dict) or not isinstance(document.get("traceEvents"), list):
+            raise ValueError(f"Missing traceEvents array in {trace}")
         # XLA can append an empty object to the event list.
         events = [
-            event for event in json.load(stream)["traceEvents"]
+            event for event in document["traceEvents"]
             if isinstance(event, dict) and isinstance(event.get("name"), str)
         ]
     gpu_pids = {event["pid"] for event in events if event["name"] == "process_name"
@@ -181,7 +177,7 @@ def main():
         trace_issues.append("No GPU device tracks found in the trace")
     elif not stream_tracks:
         trace_issues.append("No raw CUDA stream tracks found in the GPU device planes")
-    xplanes = sorted(traces[0].parent.glob("*.xplane.pb"))
+    xplanes = sorted(trace.parent.glob("*.xplane.pb"))
     for xplane in xplanes:
         if xplane.stat().st_size:
             with xplane.open("rb") as file, mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ) as data:
@@ -202,6 +198,23 @@ def main():
     for event in host:
         if correlation(event) is not None and event["name"].startswith("cu"):
             host_by_id[correlation(event)].append(event)
+    return trace, host, gpu, host_by_id, trace_issues
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("profile_dir", type=Path)
+    parser.add_argument("--physics-only", action="store_true",
+                        help="Report physics steps without requiring therm1 or radiation trace scopes.")
+    parser.add_argument("--expect-physics-steps", nargs=2, type=int, metavar=("FIRST", "LAST"),
+                        help="Check that all physics steps in the requested capture range are present.")
+    args = parser.parse_args()
+    if args.expect_physics_steps and not 1 <= args.expect_physics_steps[0] <= args.expect_physics_steps[1]:
+        parser.error("Expected step range requires 1 <= FIRST <= LAST")
+    try:
+        trace, host, gpu, host_by_id, trace_issues = load_trace(args.profile_dir)
+    except (ValueError, OSError, EOFError) as error:
+        parser.error(str(error))
     physics_steps = []
     for event in sorted((entry for entry in host if entry["name"] == "physics_step"),
                         key=lambda entry: entry["ts"]):
@@ -260,7 +273,7 @@ def main():
     if measured_steps < len(physics_steps):
         coverage_issues.append("One or more physics steps lack complete GPU activity")
     summary = {
-        "trace": traces[0].relative_to(args.profile_dir).as_posix(),
+        "trace": trace.relative_to(args.profile_dir).as_posix(),
         "notes": [
             "GPU activity is the union of device intervals within each module.",
             "Physics-step coverage is the union of traced device intervals inside the physics_step marker. "

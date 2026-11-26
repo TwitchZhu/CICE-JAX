@@ -1,7 +1,6 @@
 """Compare column batches on trusted therm1 or radiation argument captures."""
 
 import argparse
-from collections import defaultdict
 import gzip
 import json
 import os
@@ -65,27 +64,15 @@ def capture_case():
 
 
 def trace_module(profile, name):
-    from summarize_dispatch_trace import correlation, summarize_module
+    from summarize_dispatch_trace import load_trace, summarize_module
 
-    traces = list(profile.glob("plugins/profile/*/*.trace.json.gz"))
-    if len(traces) != 1:
-        return {"error": f"Expected one XLA JSON trace, found {len(traces)}"}
-    with gzip.open(traces[0], "rt", encoding="utf-8") as stream:
-        events = [event for event in json.load(stream)["traceEvents"] if event.get("name")]
-    gpu_pids = {event["pid"] for event in events if event["name"] == "process_name"
-                and "/device:GPU:" in event.get("args", {}).get("name", "")}
-    intervals = [event for event in events if event.get("ph") == "X" and event.get("dur", 0) > 0]
-    gpu = sorted((event for event in intervals if event["pid"] in gpu_pids),
-                 key=lambda event: event["ts"])
-    host = [event for event in intervals if event["pid"] not in gpu_pids]
-    calls = defaultdict(list)
-    for event in host:
-        if event["name"].startswith("cu") and correlation(event) is not None:
-            calls[correlation(event)].append(event)
     try:
+        _, host, gpu, calls, trace_issues = load_trace(profile)
+        if trace_issues:
+            return {"status": "unavailable", "reason": ". ".join(trace_issues)}
         return summarize_module(name, host, gpu, calls)
-    except ValueError as error:
-        return {"error": str(error)}
+    except (ValueError, OSError, EOFError) as error:
+        return {"status": "unavailable", "reason": str(error)}
 
 
 def main():
