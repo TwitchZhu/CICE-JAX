@@ -392,6 +392,18 @@ RTX 3060 Ti 上，第一版 `d1e8530` 的两组整步变化为 −5.96% 和 +0.8
 
 五个独立的 gx3 试验目录已移入 `cases/archive/optimization/`，另三组为 [OPT-015](../cases/archive/optimization/gx3_5day_opt015/README.md)、[therm1 输出缓冲试验](../cases/archive/optimization/gx3_5day_update_buffers_20261126_local01/comparison.json) 和 [短 CUDA graph 试验](../cases/archive/optimization/gx3_5day_short_graphs_01/dispatch_comparison.json)。保留日志、GPU 采样、trace、数值对照以及原始输出路径。清理了 1852 个编译缓存及临时验证文件，同一试验内 42 份 SHA-256 相同的 NetCDF 副本改用硬链接，合计减少约 560 MiB 的文件数据。归档与去重后核对了 461 个保留文件。归档 case 及脚本中的运行路径记录的是实验时的目录层级。[清理与硬链接清单](../cases/archive/optimization/gx3_5day_cleanup_20261126.json)
 
+## OPT-019　EVP 连续空行带与 remap 示踪物重建
+
+2026-11-26 采纳到本地 `main`，物理提交 `3903f61`，对应实验分支的 `ee6b9f9`。3090 基线使用上轮已采纳的 OPT-018 源码。两份采纳的物理文件与服务器候选副本的 Git blob 哈希分别相同。两组均运行 gx1、2008 年、单 RTX 3090、JAX 0.6.2、x64、五天 120 步，沿用 OPT-018 的批次参数。
+
+- **EVP** 在东西周期、南北开放的 B 网格标准动量子循环中，按固定活动掩码 `iceTmask | iceXmask` 查找连续空行带。有足够空行时，保留交界处的邻接行，在缩小的网格上完成原有子循环，再回写速度、应力和诊断。其他情况使用完整网格。**remap** 按静态父子关系重建示踪物二维场，最后组装输出。物理实现分别位于 `ice_dyn_evp.py` 和 `ice_transport_remap.py`。
+- **gx1 整步**。第 31–60 步平均墙钟 495.83 → 426.32 ms/步（−14.02%），中位数 490.05 → 421.08 ms。物理 412.99 → 354.43 ms/步，其中 EVP 106.88 → 62.54 ms/步。强迫 70.92 → 60.86 ms/步。GPU 设备级采样均值 90.59% → 79.00%，样本数 64 → 54。稳定窗口的编译、集中输出和 profiler 控制均为零。三份 NetCDF 的 241 项变量逐项精确一致，文件 SHA-256 逐一相同。
+- **整次运行**。基线先跑，候选随后使用同一持久编译缓存。墙钟 1101.45 → 420.95 s，编译及缓存加载 878.76 → 214.20 s，执行 87.34 → 73.03 s，输出 20.48 → 23.51 s。编译分账包含运行顺序的影响。
+- **第 30 步 GPU trace**。EVP 的 CUDA graph 提交 64 → 67 次，内核 2046 → 1763 个，设备活跃时间 100.79 → 57.36 ms。remap 的 CUDA graph 提交 11 → 6 次，内核 548 → 408 个，设备活跃时间 64.80 → 51.01 ms。以各模块首末设备事件为界，候选 therm1 的活动并集为 58.76 ms，间隙合计 46.43 ms，有 92 次各 4 字节的设备到主机回读。候选辐射活动 29.29 ms，间隙 8.82 ms。单步 trace 用于定位提交和等待，稳态整步以第 31–60 步墙钟衡量。
+- **gx3 边界与整步验证**。RTX 3060 Ti 五天的第 31–60 步均值 246.20 → 191.85 ms，三份输出文件 SHA-256 逐一相同。固定 EVP 输入回放中，第 61 步约省 10.77 ms，人工全活动网格走完整路径时约多 0.95 ms。近思 A800 性能与九十天积分待验证。
+
+[gx1 整步和输出核对](../cases/gx1_5day_3090/gx1_5day_evp_remap_20261126_202448/comparison.json) · [基线模块 trace 汇总](../cases/gx1_5day_3090/gx1_5day_evp_remap_20261126_202448/baseline1_modules.json) · [候选模块 trace 汇总](../cases/gx1_5day_3090/gx1_5day_evp_remap_20261126_202448/candidate1_modules.json) · [gx3 回放与整步记录](../cases/gx3_5day_evp_remap_01/results.md) · [可复现对照的脚本](../configuration/scripts/benchmark_gpu/gx1_evp_remap_compare.sh)
+
 ## 后续每轮必须补充的追踪字段
 
 沿用 `OPT-010`、`OPT-011` 顺序追加。失败原型采用对应轮次的 `-F1`、`-F2`，记录放弃理由。历史结果保留，补证据或更正数字时注明原因。

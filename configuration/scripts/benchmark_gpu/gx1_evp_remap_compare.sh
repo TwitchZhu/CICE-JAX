@@ -205,8 +205,13 @@ index b8277c1..36498e3 100644
  
  def departure_points(uvel, vvel, dxu, dyu, HTN, HTE, dt, bounds, nghost):
 CICE_CHANGES
-patch --batch --forward --fuzz=0 --dry-run -d "$suite/source_candidate1" -p1 < "$suite/changes.patch"
-patch --batch --forward --fuzz=0 -d "$suite/source_candidate1" -p1 < "$suite/changes.patch"
+if patch --batch --forward --fuzz=0 --dry-run -d "$suite/source_candidate1" -p1 < "$suite/changes.patch" >/dev/null; then
+    patch --batch --forward --fuzz=0 -d "$suite/source_candidate1" -p1 < "$suite/changes.patch"
+else
+    # An OPT-019 checkout already contains the candidate. Reconstruct OPT-018 in its own copy.
+    patch --force --reverse --fuzz=0 --dry-run -d "$suite/source_baseline1" -p1 < "$suite/changes.patch"
+    patch --force --reverse --fuzz=0 -d "$suite/source_baseline1" -p1 < "$suite/changes.patch"
+fi
 
 # Run both five-day cases.
 for label in baseline1 candidate1; do
