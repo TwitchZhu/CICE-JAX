@@ -9,6 +9,7 @@ from functools import partial
 
 import jax
 import jax.numpy as jnp
+import numpy as np
 
 from cicecore.cicedyn.infrastructure.ice_grid import grid_average_X2Y_jax
 from cicecore.cicedyn.infrastructure.comm.serial.ice_boundary import (
@@ -46,11 +47,14 @@ DEBUG_REPLAY_ATMO_COEFFICIENTS = False
 DEBUG_REPLAY_ATMO_PSI = False
 DEBUG_REPLAY_ATMO_MATH = False
 PROFILE_PICARD_STEPS = None
+COLUMN_VERIFY_STEP = None
 PICARD_BATCH_STOP = False
 THERM1_PICARD_MERGE_SNOW = True
-THERM1_ACTIVE_CAPACITY = 0
-THERM1_GPU_CONTROL_FLOW = False
+THERM1_ACTIVE_CAPACITY = 4096
+THERM1_COALESCE_BACKGROUND = True
+THERM1_BACKGROUND_GROUP_SIZE = 4
 RADIATION_BATCH_SIZE = 0
+RADIATION_SUNLIT_BATCHES = True
 THERM2_BATCH_JIT = False
 THERM2_REBIN_GUARD = False
 RIDGE_BATCH_JIT = False
@@ -219,6 +223,10 @@ def step_therm1(pytree, static, timing=None):
     if THERM1_PICARD_MERGE_SNOW and options["picard_batch_stop"]:
         options["picard_merge_snow"] = True
     options["therm1_active_capacity"] = THERM1_ACTIVE_CAPACITY
+    if THERM1_COALESCE_BACKGROUND and THERM1_ACTIVE_CAPACITY > 0:
+        options["therm1_coalesce_background"] = True
+        if THERM1_BACKGROUND_GROUP_SIZE != 4:
+            options["therm1_background_group_size"] = THERM1_BACKGROUND_GROUP_SIZE
     init = static["ice_init"]
     options["debug_model_ponds_inputs"] = (
         bool(init["debug_model"]) and bool(init["debug_model_ponds_inputs"])
@@ -275,8 +283,7 @@ def step_therm1(pytree, static, timing=None):
         "HDO_ocn", "H2_16O_ocn", "H2_18O_ocn", "dsnown",
     )
     if not options["profile_picard"] and not options["debug_model_ponds_inputs"]:
-        advance = _therm1_gpu_control_compiled if THERM1_GPU_CONTROL_FLOW else _therm1_compiled
-        updates = advance(
+        updates = _therm1_compiled(
             ice, flux, column, bgc, icep, grid, dimensions["physical_bounds"],
             tuple(sorted(tracers.items())), nilyr, nslyr, nfsd,
             tuple(sorted(options.items())),
@@ -470,25 +477,17 @@ def _therm1_compiled(ice, flux, column, bgc, icep, grid, bounds, tracers,
                      nilyr, nslyr, nfsd, options, field_names, parameters, dt, yday):
     # Keep extracted fields and solver intermediates inside one executable.
     options = dict(options)
-    flattened, valid = _therm1_prepare(
+    flattened, valid = jax.named_call(_therm1_prepare, name="therm1_prepare")(
         ice, flux, column, bgc, icep, grid, bounds, tracers, nilyr, nslyr, nfsd,
         bool(options["snwgrain"]), bool(options["picard_batch_stop"]), field_names)
     advanced, failed, aerosol_warning = icepack_step_therm1_batch(
         dt, yday, flattened, options, parameters,
         column["floe_rad_c"] if nfsd else None,
         column["floe_binwidth"] if nfsd else None)
-    return _therm1_writeback(
+    return jax.named_call(_therm1_writeback, name="therm1_grid_writeback")(
         ice, flux, column, bgc, icep, flattened, advanced,
         failed, aerosol_warning, valid, bounds, tracers,
         bool(options["snwgrain"]), field_names, parameters["puny"])
-
-
-_therm1_gpu_control_compiled = jax.jit(
-    _therm1_compiled.__wrapped__,
-    static_argnames=("bounds", "tracers", "nilyr", "nslyr", "nfsd", "options", "field_names"),
-    # Keep conditional predicates and loop control on the GPU when supported.
-    compiler_options={"xla_gpu_enable_command_buffer":
-                      "FUSION,CUBLAS,CUBLASLT,CUSTOM_CALL,CUDNN,WHILE,CONDITIONAL"})
 
 
 @jax.profiler.annotate_function
@@ -1613,7 +1612,23 @@ def step_radiation(pytree, static):
         "ice_domain_size", "icepack_parameters", "icepack_tracers"))
     calendar = static["ice_calendar"]
     column_updates, flux_updates = _step_radiation_compiled(
-        pytree, config, calendar["dt"], calendar["yday"], calendar["msec"], RADIATION_BATCH_SIZE)
+        pytree, config, calendar["dt"], calendar["yday"], calendar["msec"],
+        RADIATION_BATCH_SIZE, RADIATION_SUNLIT_BATCHES)
+    if RADIATION_SUNLIT_BATCHES and int(calendar["istep1"]) == COLUMN_VERIFY_STEP:
+        reference = _step_radiation_compiled(
+            pytree, config, calendar["dt"], calendar["yday"], calendar["msec"],
+            RADIATION_BATCH_SIZE, False)
+        for group, actual_fields, expected_fields in zip(
+                ("column", "flux"), (column_updates, flux_updates), reference):
+            for name in expected_fields:
+                actual, expected = jax.device_get((actual_fields[name], expected_fields[name]))
+                if actual.dtype != expected.dtype or not np.array_equal(actual, expected):
+                    difference = np.asarray(actual, dtype=np.float64) - expected
+                    maximum = np.max(np.abs(difference), initial=0.0)
+                    raise ValueError(
+                        f"Radiation same-input verification failed for {group}/{name}; max_abs={maximum}")
+        ice_fileunits.nu_diag.write(
+            f"COLUMN_VERIFY step={COLUMN_VERIFY_STEP} module=radiation exact=true\n")
     state = dict(pytree["state"])
     state["ice_arrays_column"] = {**state["ice_arrays_column"], **column_updates}
     state["ice_flux"] = {**state["ice_flux"], **flux_updates}
@@ -1623,9 +1638,10 @@ def step_radiation(pytree, static):
 
 
 # This executable still triggers CUDA graph replay faults on the WSL driver.
-@partial(jax.jit, static_argnames=("config", "batch_size"),
+@partial(jax.jit, static_argnames=("config", "batch_size", "sunlit_batches"),
          compiler_options={"xla_gpu_enable_command_buffer": ""})
-def _step_radiation_compiled(pytree, config, dt, yday, msec, batch_size=0):
+def _step_radiation_compiled(pytree, config, dt, yday, msec, batch_size=0,
+                             sunlit_batches=True):
     # Include input packing and masked writeback in the cached batched executable.
     static = {name: dict(values) for name, values in config}
     static["ice_calendar"] = {"dt": dt, "yday": yday, "msec": msec}
@@ -1770,69 +1786,99 @@ def _step_radiation_compiled(pytree, config, dt, yday, msec, batch_size=0):
                 data, options_dEdd, params))
             size = nx * ny * ncat
             if 0 < batch_size < size:
-                present_flat = present.reshape(-1)
-                count = jnp.sum(present_flat, dtype=jnp.int32)
-                groups = (size + batch_size - 1) // batch_size
-                # Ice categories keep all snow/pond and polar-night updates.
-                # Fully ice-free batches bypass only the existing with-ice branch.
-                order = jnp.argsort(~present_flat, stable=True)
-                indices = jnp.pad(order, (0, groups * batch_size - size))
-                packed = tuple(value[indices].reshape((groups, batch_size) + value.shape[1:])
-                               for value in flattened)
+                with jax.named_scope("radiation_pack"):
+                    present_flat = present.reshape(-1)
+                    count = jnp.sum(present_flat, dtype=jnp.int32)
+                    if sunlit_batches:
+                        sunlit = present_flat & jnp.broadcast_to(
+                            netsw[..., None] > params["puny"], present.shape).reshape(-1)
+                        sunlit_count = jnp.sum(sunlit, dtype=jnp.int32)
+                        # Sunlit ice, other ice, then ice-free categories.
+                        order = jnp.argsort(jnp.where(sunlit, 0, jnp.where(present_flat, 1, 2)),
+                                            stable=True)
+                    else:
+                        order = jnp.argsort(~present_flat, stable=True)
+                    groups = (size + batch_size - 1) // batch_size
+                    # Ice categories keep all snow/pond and polar-night updates.
+                    # Ice-free batches bypass the existing with-ice branch.
+                    indices = jnp.pad(order, (0, groups * batch_size - size))
+                    packed = tuple(value[indices].reshape((groups, batch_size) + value.shape[1:])
+                                   for value in flattened)
                 empty_options = dict(options_dEdd, radiation_skip_ice=True)
                 empty = jax.vmap(lambda *args: icepack_step_radiation_jax(
                     *args, column["swgrid"], column["igrid"], data, empty_options, params))
+                if sunlit_batches:
+                    dark_options = dict(options_dEdd, radiation_skip_optics=True)
+                    dark = jax.vmap(lambda *args: icepack_step_radiation_jax(
+                        *args, column["swgrid"], column["igrid"], data, dark_options, params))
                 # Keep background outputs in grid order and replace only active batches.
                 def update_batch(group, outputs):
-                    def solve(outputs):
-                        advanced = advance(*(value[group] for value in packed))
-                        positions = group * batch_size + jnp.arange(batch_size)
-                        # Padded entries must not overwrite physical cell zero.
-                        targets = jnp.where(positions < size, indices[positions], size)
+                    positions = group * batch_size + jnp.arange(batch_size)
+                    selected = indices[positions]
+                    batch = tuple(value[group] for value in packed)
+                    if sunlit_batches:
+                        with jax.named_scope("radiation_select_optics"):
+                            advanced = jax.lax.cond(
+                                group * batch_size < sunlit_count,
+                                lambda values: jax.named_call(
+                                    advance, name="radiation_ice_columns")(*values),
+                                lambda values: jax.named_call(
+                                    dark, name="radiation_dark_columns")(*values), batch)
+                    else:
+                        advanced = jax.named_call(advance, name="radiation_ice_columns")(*batch)
+                    # Padded entries must not overwrite physical cell zero.
+                    targets = jnp.where(positions < size, selected, size)
+                    with jax.named_scope("radiation_batch_writeback"):
                         return tuple(value.at[targets].set(changes, mode="drop")
                                      for value, changes in zip(outputs, advanced))
-                    return jax.lax.cond(group * batch_size < count, solve,
-                                        lambda values: values, outputs)
 
-                outputs = jax.lax.fori_loop(0, groups, update_batch, empty(*flattened))
+                background = jax.named_call(empty, name="radiation_background")(*flattened)
+                def maybe_update_batch(group, outputs):
+                    with jax.named_scope("radiation_select_batch"):
+                        return jax.lax.cond(group * batch_size < count,
+                                            partial(update_batch, group),
+                                            lambda values: values, outputs)
+
+                outputs = jax.lax.fori_loop(0, groups, maybe_update_batch, background)
             else:
-                outputs = advance(*flattened)
-            shaped = tuple(value.reshape((nx, ny, ncat) + value.shape[1:])
-                           for value in outputs)
-            for name, value in zip(
-                ("alvdrn", "alvdfn", "alidrn", "alidfn", "fswsfcn",
-                 "fswintn", "fswthrun"), shaped[:7],
-            ):
-                column[name] = column[name].at[cells].set(
-                    jnp.where(category_active, value, column[name][cells]))
-            for name, value in zip(("albicen", "albsnon", "albpndn"), shaped[7:10]):
-                column[name] = column[name].at[cells].set(
-                    jnp.where(category_active & present, value, column[name][cells]))
-            for index, name in enumerate((
-                "fswthrun_vdr", "fswthrun_vdf", "fswthrun_idr",
-                "fswthrun_idf", "fswthrun_uvrdr", "fswthrun_uvrdf",
-                "fswthrun_pardr", "fswthrun_pardf",
-            )):
-                column[name] = column[name].at[cells].set(
-                    jnp.where(category_active & present, shaped[10][..., index],
-                              column[name][cells]))
-            for name, value in (("Sswabsn", shaped[11]),
-                                ("Iswabsn", shaped[12]),
-                                ("fswpenln", shaped[13])):
-                converted = jnp.moveaxis(value, -1, -2)
-                column[name] = column[name].at[cells].set(
-                    jnp.where(layer_active, converted, column[name][cells]))
-            for name, value in (("apeffn", shaped[14]),
-                                ("snowfracn", shaped[15])):
-                column[name] = column[name].at[cells].set(
-                    jnp.where(category_active, value, column[name][cells]))
-            column["dhsn"] = column["dhsn"].at[cells].set(
-                jnp.where(category_active & present, shaped[16], column["dhsn"][cells]))
-            if bool(options["dEdd_algae"]) and (
-                    bool(tracers["tr_zaero"]) or bool(tracers["tr_bgc_N"])):
-                zbio = jnp.moveaxis(shaped[17], -1, -2)
-                column["trcrn_sw"] = column["trcrn_sw"].at[cells].set(
-                    jnp.where(layer_active, zbio, 0.0))
+                outputs = jax.named_call(advance, name="radiation_ice_columns")(*flattened)
+            with jax.named_scope("radiation_grid_writeback"):
+                shaped = tuple(value.reshape((nx, ny, ncat) + value.shape[1:])
+                               for value in outputs)
+                for name, value in zip(
+                    ("alvdrn", "alvdfn", "alidrn", "alidfn", "fswsfcn",
+                     "fswintn", "fswthrun"), shaped[:7],
+                ):
+                    column[name] = column[name].at[cells].set(
+                        jnp.where(category_active, value, column[name][cells]))
+                for name, value in zip(("albicen", "albsnon", "albpndn"), shaped[7:10]):
+                    column[name] = column[name].at[cells].set(
+                        jnp.where(category_active & present, value, column[name][cells]))
+                for index, name in enumerate((
+                    "fswthrun_vdr", "fswthrun_vdf", "fswthrun_idr",
+                    "fswthrun_idf", "fswthrun_uvrdr", "fswthrun_uvrdf",
+                    "fswthrun_pardr", "fswthrun_pardf",
+                )):
+                    column[name] = column[name].at[cells].set(
+                        jnp.where(category_active & present, shaped[10][..., index],
+                                  column[name][cells]))
+                for name, value in (("Sswabsn", shaped[11]),
+                                    ("Iswabsn", shaped[12]),
+                                    ("fswpenln", shaped[13])):
+                    converted = jnp.moveaxis(value, -1, -2)
+                    column[name] = column[name].at[cells].set(
+                        jnp.where(layer_active, converted, column[name][cells]))
+                for name, value in (("apeffn", shaped[14]),
+                                    ("snowfracn", shaped[15])):
+                    column[name] = column[name].at[cells].set(
+                        jnp.where(category_active, value, column[name][cells]))
+                column["dhsn"] = column["dhsn"].at[cells].set(
+                    jnp.where(category_active & present, shaped[16], column["dhsn"][cells]))
+                if bool(options["dEdd_algae"]) and (
+                        bool(tracers["tr_zaero"]) or bool(tracers["tr_bgc_N"])):
+                    zbio = jnp.moveaxis(shaped[17], -1, -2)
+                    column["trcrn_sw"] = column["trcrn_sw"].at[cells].set(
+                        jnp.where(layer_active, zbio, 0.0))
         else:
             raise ValueError("(step_radiation) unknown shortwave: " + shortwave)
     else:

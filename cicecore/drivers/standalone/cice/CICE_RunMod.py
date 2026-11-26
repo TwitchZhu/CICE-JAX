@@ -8,6 +8,7 @@ Later forcing records are read on the host; the state-dependent SST,
 idealized wind stress, and BGC restoring updates are carried on JAX leaves.
 """
 
+import json
 import time
 from functools import partial
 from pathlib import Path
@@ -106,8 +107,85 @@ _ATMOSPHERE_FIELDS = (
 )
 
 
+def _write_dispatch_counts(path, step, snapshots, static, puny):
+    ilo, ihi, jlo, jhi = static["ice_domain_size"]["physical_bounds"]
+    cells = (slice(ilo, ihi + 1), slice(jlo, jhi + 1))
+    snapshots, puny = jax.device_get((snapshots, puny))
+    report = {"step": step, "puny": float(puny)}
+    if "therm1" in snapshots:
+        aicen_init = snapshots["therm1"][cells]
+        total = aicen_init.shape[0] * aicen_init.shape[1]
+        ice_categories = aicen_init > puny
+        ice_cells = int(np.count_nonzero(np.any(ice_categories, axis=-1)))
+        configured = ice_step_mod.THERM1_ACTIVE_CAPACITY
+        width = min(configured, total) if configured > 0 else total
+        ice_batches = [min(width, ice_cells - start) for start in range(0, ice_cells, width)]
+        therm1 = {
+            "horizontal_shape": list(aicen_init.shape[:2]), "ice_categories": aicen_init.shape[-1],
+            "ice_cells": ice_cells, "ice_free_cells": total - ice_cells,
+            "ice_columns_by_category": np.count_nonzero(ice_categories, axis=(0, 1)).tolist(),
+            "configured_batch_size": configured, "ice_cells_per_batch": ice_batches,
+        }
+        if 0 < configured < total:
+            groups = (total + width - 1) // width
+            group_size = (min(ice_step_mod.THERM1_BACKGROUND_GROUP_SIZE, groups)
+                          if ice_step_mod.THERM1_COALESCE_BACKGROUND else 1)
+            padded_groups = groups + (-groups) % group_size
+            groups_with_ice = (len(ice_batches) + group_size - 1) // group_size
+            therm1.update(
+                background_group_size=group_size,
+                background_only_groups=padded_groups // group_size - groups_with_ice,
+                background_batches_in_ice_groups=groups_with_ice * group_size - len(ice_batches),
+                padded_cell_slots=padded_groups * width - total,
+            )
+        report["therm1"] = therm1
+    if "radiation" in snapshots:
+        aicen, tmask, opmask, swvdr, swidr, swvdf, swidf, snowfrac, apeff = (
+            value[cells] for value in snapshots["radiation"])
+        present = aicen > puny
+        valid = (tmask | opmask)[..., None]
+        netsw = swvdr + swidr + swvdf + swidf
+        sunlit = present & valid & (netsw[..., None] > puny)
+        tracers = static["icepack_tracers"]
+        has_pond_tracer = any(bool(tracers[name])
+                              for name in ("tr_pond_lvl", "tr_pond_sealvl", "tr_pond_topo"))
+        # Without a pond tracer, apeff is a coupling diagnostic and fp is zero.
+        fp = apeff if has_pond_tracer else np.zeros_like(apeff)
+        bare = sunlit & (1.0 - snowfrac - fp > 0.0)
+        snow = sunlit & (snowfrac > 0.0)
+        pond = sunlit & (fp > puny)
+        configured = ice_step_mod.RADIATION_BATCH_SIZE
+        packed = 0 < configured < present.size
+        width = configured if packed else present.size
+        if packed and ice_step_mod.RADIATION_SUNLIT_BATCHES:
+            optical = present & (netsw[..., None] > puny)
+            indices = np.concatenate((np.flatnonzero(optical), np.flatnonzero(present & ~optical)))
+        else:
+            optical = present
+            indices = np.flatnonzero(present) if packed else np.arange(present.size)
+        flags = {"ice": present.ravel(), "sunlit_ice": sunlit.ravel(),
+                 "bare_ice": bare.ravel(), "snow": snow.ravel(), "pond": pond.ravel()}
+        batches = []
+        for start in range(0, indices.size, width):
+            batch = indices[start:start + width]
+            batches.append({
+                "column_slots": width,
+                "full_optical_solve": start < np.count_nonzero(optical),
+                **{name: int(np.count_nonzero(mask[batch])) for name, mask in flags.items()},
+            })
+        report["radiation"] = {
+            "horizontal_shape": list(aicen.shape[:2]), "ice_categories": aicen.shape[-1],
+            "configured_batch_size": configured, "packed": packed,
+            "sunlit_batches": ice_step_mod.RADIATION_SUNLIT_BATCHES,
+            "ice_outside_active_mask": int(np.count_nonzero(present & ~valid)),
+            "ice_without_incoming_shortwave": int(np.count_nonzero(present & valid & ~sunlit)),
+            "batches": batches,
+        }
+    path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+
 def CICE_Run(pytree, static, diagnose=False, profile_dir=None, profile_steps=(5, 7),
-             detailed_physics_steps=None):
+             detailed_physics_steps=None, dispatch_diagnostics=False):
     """Advance CICE, keeping the file and calendar work on the host."""
     profile_start, profile_end = profile_steps
     if profile_dir is not None and not (1 <= profile_start <= profile_end):
@@ -155,6 +233,8 @@ def CICE_Run(pytree, static, diagnose=False, profile_dir=None, profile_steps=(5,
                                 or step_number in detailed_physics_steps)
             timing = {"step": step_number, "seconds": pending_forcing,
                       "detailed_physics": detailed_physics}
+            if dispatch_diagnostics and profile_active and step_number == profile_end:
+                timing["dispatch_inputs"] = {}
             pending_forcing = {}
             ice_fileunits.nu_diag.write(f"Time step {step_number}: started\n")
             ice_fileunits.nu_diag.flush()
@@ -375,6 +455,11 @@ def CICE_Run(pytree, static, diagnose=False, profile_dir=None, profile_steps=(5,
                 profile_active = False
                 with ice_timers.timing_phase("profiling"):
                     jax.profiler.stop_trace()
+                    if "dispatch_inputs" in timing:
+                        _write_dispatch_counts(
+                            Path(profile_dir) / "dispatch_counts.json", step_number,
+                            timing.pop("dispatch_inputs"), static,
+                            pytree["parameters"]["icepack_parameters"]["puny"])
                 ice_fileunits.nu_diag.write(f"PROFILE saved directory={profile_dir}\n")
                 ice_fileunits.nu_diag.flush()
             if ice_calendar.stop_now >= 1:
@@ -705,6 +790,8 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
             progress.write("  entering step_therm1\n")
             progress.flush()
         stage_started = time.perf_counter()
+        if timing is not None and "dispatch_inputs" in timing:
+            timing["dispatch_inputs"]["therm1"] = pytree["state"]["ice_state"]["aicen_init"]
         pytree = ice_step_mod.step_therm1(pytree, static, timing=timing)
         ice_timers.record_stage(timing, "physics.therm1", stage_started, pytree)
         if diagnose:
@@ -803,6 +890,16 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
         stage_started = time.perf_counter()
         pytree = ice_step_mod.step_radiation(pytree, static)
         ice_timers.record_stage(timing, "physics.radiation", stage_started, pytree)
+        if (timing is not None and "dispatch_inputs" in timing
+                and bool(parameters.get("calc_Tsfc", True))
+                and str(parameters["shortwave"]).strip().startswith("dEdd")):
+            state = pytree["state"]
+            grid = pytree["constants"]["ice_grid"]
+            flux, column = state["ice_flux"], state["ice_arrays_column"]
+            timing["dispatch_inputs"]["radiation"] = (
+                state["ice_state"]["aicen"], grid["tmask"], grid["opmask"],
+                flux["swvdr"], flux["swidr"], flux["swvdf"], flux["swidf"],
+                column["snowfracn"], column["apeffn"])
     pytree = ice_diagnostics.debug_ice(pytree, static, "post step_radiation")
 
     # ---- 12. Aggregate area-weighted albedo and atmosphere/ocean exchange fluxes. ----

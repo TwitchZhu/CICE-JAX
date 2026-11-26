@@ -29,18 +29,25 @@ class Therm1PackingTest(unittest.TestCase):
                                   aicen_init=jnp.asarray(mask)[:, None],
                                   empty=jnp.zeros((6, 0, 2)))
                     parameters = dict(puny=1e-11)
-                    def run(values, capacity):
+                    def run(values, capacity, coalesce_background=False, group_size=4):
                         return vertical._icepack_step_therm1_batch(
                             2., 1., dict(fields, aice=values),
-                            (("therm1_active_capacity", capacity),), parameters)
+                            (("therm1_active_capacity", capacity),
+                             ("therm1_coalesce_background", coalesce_background),
+                             ("therm1_background_group_size", group_size)), parameters)
                     expected = run(fields["aice"], 0)
                     full_grad = jax.grad(lambda x: jnp.sum(run(x, 0)[0]["flux"]))(fields["aice"])
-                    for capacity in (2, 4):
-                        actual = run(fields["aice"], capacity)
-                        for left, right in zip(jax.tree.leaves(expected), jax.tree.leaves(actual)):
-                            np.testing.assert_array_equal(left, right)
-                        packed_grad = jax.grad(lambda x: jnp.sum(run(x, capacity)[0]["flux"]))(fields["aice"])
-                        np.testing.assert_array_equal(full_grad, packed_grad)
+                    configurations = ((2, False, 4), (4, False, 4), (1, True, 1),
+                                      (1, True, 2), (1, True, 4), (2, True, 4), (4, True, 4))
+                    for capacity, coalesce_background, group_size in configurations:
+                        with self.subTest(capacity=capacity, coalesce_background=coalesce_background,
+                                          group_size=group_size):
+                            actual = run(fields["aice"], capacity, coalesce_background, group_size)
+                            for left, right in zip(jax.tree.leaves(expected), jax.tree.leaves(actual)):
+                                np.testing.assert_array_equal(left, right)
+                            gradient = jax.grad(lambda x: jnp.sum(
+                                run(x, capacity, coalesce_background, group_size)[0]["flux"]))
+                            np.testing.assert_array_equal(full_grad, gradient(fields["aice"]))
         vertical._icepack_step_therm1_batch.clear_cache()
 
 

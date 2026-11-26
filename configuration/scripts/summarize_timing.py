@@ -10,7 +10,10 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("log", type=Path)
 parser.add_argument("--gpu-samples", type=Path)
 parser.add_argument("--output", type=Path)
+parser.add_argument("--window", nargs=2, type=int, metavar=("FIRST", "LAST"))
 args = parser.parse_args()
+if args.window and not 1 <= args.window[0] <= args.window[1]:
+    parser.error("Window requires 1 <= FIRST <= LAST")
 text = args.log.read_text(encoding="utf-8")
 total = re.search(r"^TIMING_TOTAL completed=.*$", text, re.M)
 if total is None or "completed=true" not in total[0] or "compilation_measured=true" not in total[0]:
@@ -95,4 +98,41 @@ metadata = dict(log=str(args.log), total=total[0], steps=len(steps), stage_calls
         "initial output is included in TIMING_TOTAL and may have no timestep stage record",
     ])
 (output / "definitions.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+if args.window:
+    first, last = args.window
+    selected = [row for row in steps if first <= row["step"] <= last]
+    if [row["step"] for row in selected] != list(range(first, last + 1)):
+        parser.error("The requested timing window is incomplete")
+    walls = [row["logged_wall_seconds"] * 1000 for row in selected]
+    window_summary = dict(first_step=first, last_step=last, steps=len(selected),
+                          wall_mean_ms=statistics.mean(walls), wall_median_ms=statistics.median(walls),
+                          total=total[0],
+                          compile_seconds=sum(row["compile_seconds"] for row in selected),
+                          output_seconds=sum(row["output_seconds"] for row in selected),
+                          profiling_seconds=sum(row["profiling_seconds"] for row in selected))
+    measured = [row for row in stages if first <= row["step"] <= last]
+    window_summary["stages"] = {name: dict(
+        measured_steps=len({row["step"] for row in measured if row["stage"] == name}),
+        execution_ms_per_window_step=sum(row["execution_seconds"] for row in measured
+                                         if row["stage"] == name) * 1000 / len(selected)
+    ) for name in sorted({row["stage"] for row in measured})}
+    left = min(row["start_monotonic"] for row in selected) + 1
+    right = max(row["end_monotonic"] for row in selected) - 1
+    gpu_window = [(stamp, value) for stamp, value in samples if left <= stamp <= right]
+    values = [value for stamp, value in gpu_window]
+    stamps = [left] + [stamp for stamp, value in gpu_window] + [right]
+    window_summary["gpu"] = dict(samples=len(values), trim_seconds=1,
+        mean_percent=statistics.mean(values) if values else None,
+        median_percent=statistics.median(values) if values else None,
+        min_percent=min(values) if values else None, max_percent=max(values) if values else None,
+        max_sample_gap_seconds=max(b - a for a, b in zip(stamps, stamps[1:])))
+    window_summary["notes"] = [
+        "GPU values are device-wide utilization samples, not per-module utilization or SM occupancy.",
+        "Sampling excludes one second at each window edge; device averaging periods may overlap.",
+        "Nested stages overlap their parents; detailed stage synchronization adds overhead.",
+        "Check compilation/output/profiling overlap and sampling gaps before comparing performance.",
+    ]
+    (output / "window_summary.json").write_text(json.dumps(window_summary, indent=2), encoding="utf-8")
+    print(f"Steps {first}-{last}: wall mean {statistics.mean(walls):.3f} ms; "
+          f"GPU mean {window_summary['gpu']['mean_percent']}%; samples {len(values)}")
 print(f"Exported {len(steps)} steps and {len(stages)} stage calls to {output}")

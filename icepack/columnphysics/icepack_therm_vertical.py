@@ -887,41 +887,84 @@ def _icepack_step_therm1_batch(dt, yday, fields, options, parameters,
     # Cache vmap's transformation as well as the single-cell computation.
     options = dict(options)
     capacity = int(options.pop("therm1_active_capacity", 0))
+    coalesce_background = options.pop("therm1_coalesce_background", False)
+    background_group_size = int(options.pop("therm1_background_group_size", 4))
+    if background_group_size < 1:
+        raise ValueError("therm1_background_group_size must be positive")
+    size = fields["aice"].shape[0]
     axis_name = "therm1_cells" if options.get("picard_batch_stop", False) else None
     if axis_name is not None:
         options["picard_axis_name"] = axis_name
     options = tuple(sorted(options.items()))
-    advance = jax.vmap(lambda cell: _icepack_step_therm1(
+    ice_column = jax.named_call(_icepack_step_therm1, name="therm1_ice_columns")
+    advance = jax.vmap(lambda cell: ice_column(
         dt, yday, cell, options, parameters, floe_rad_c, floe_binwidth),
         axis_name=axis_name)
-    if not 0 < capacity < fields["aice"].shape[0]:
+    if capacity <= 0 or capacity >= size:
         return advance(fields)
 
-    active = jnp.any(fields["aicen_init"] > parameters["puny"], axis=-1)
-    count = jnp.sum(active, dtype=jnp.int32)
-    size = active.shape[0]
-    groups = (size + capacity - 1) // capacity
-    # Stable packing preserves the original order within each group. Every
-    # cell is processed, including ice coverage exceeding one batch.
-    order = jnp.argsort(~active, stable=True)
-    indices = jnp.pad(order, (0, groups * capacity - size))
-    selected = jax.tree.map(
-        lambda value: value[indices].reshape((groups, capacity) + value.shape[1:]), fields)
-    if "picard_active" in selected:
-        selected["picard_active"] = selected["picard_active"] & (
-            jnp.arange(groups * capacity).reshape(groups, capacity) < size)
+    with jax.named_scope("therm1_pack"):
+        active = jnp.any(fields["aicen_init"] > parameters["puny"], axis=-1)
+        count = jnp.sum(active, dtype=jnp.int32)
+        order = jnp.argsort(~active, stable=True)
     background_options = tuple(sorted(dict(options, therm1_skip_vertical=True).items()))
-    background = jax.vmap(lambda cell: _icepack_step_therm1(
+    background_column = jax.named_call(_icepack_step_therm1, name="therm1_background")
+    background = jax.vmap(lambda cell: background_column(
         dt, yday, cell, background_options, parameters, floe_rad_c, floe_binwidth),
         axis_name=axis_name)
-    updated = lax.map(
-        lambda item: lax.cond(item[0] * capacity < count, advance, background, item[1]),
-        (jnp.arange(groups), selected))
+
+    groups = (size + capacity - 1) // capacity
+    groups_per_block = min(background_group_size, groups) if coalesce_background else 1
+    groups += (-groups) % groups_per_block
+    packed_size = groups * capacity
+    valid = jnp.arange(packed_size) < size
+    # Stable packing preserves the original order within each group. Every
+    # cell is processed, including ice coverage exceeding one batch.
+    with jax.named_scope("therm1_pack"):
+        indices = jnp.pad(order, (0, packed_size - size))
+        selected = jax.tree.map(
+            lambda value: value[indices].reshape((groups, capacity) + value.shape[1:]), fields)
+        if "picard_active" in selected:
+            selected["picard_active"] = selected["picard_active"] & valid.reshape(groups, capacity)
+    def advance_group(item):
+        group, cells = item
+        with jax.named_scope("therm1_select_batch"):
+            return lax.cond(group * capacity < count, advance, background, cells)
+
+    group_indices = jnp.arange(groups)
+    if groups_per_block == 1:
+        updated = lax.map(advance_group, (group_indices, selected))
+    else:
+        blocks = groups // groups_per_block
+        block_shape = (blocks, groups_per_block)
+        blocked = jax.tree.map(lambda value: value.reshape(block_shape + value.shape[1:]), selected)
+
+        def advance_background(cells):
+            # One larger batch shares the background sweep and its output copy.
+            flattened = jax.tree.map(
+                lambda value: value.reshape((groups_per_block * capacity,) + value.shape[2:]), cells)
+            return jax.tree.map(
+                lambda value: value.reshape((groups_per_block, capacity) + value.shape[1:]),
+                background(flattened))
+
+        def advance_block(item):
+            group_ids, cells = item
+            # Keep the original Picard convergence group whenever ice is present.
+            with jax.named_scope("therm1_select_background_group"):
+                return lax.cond(group_ids[0] * capacity < count,
+                                lambda values: lax.map(advance_group, (group_ids, values)),
+                                advance_background, cells)
+
+        updated_blocks = lax.map(advance_block, (group_indices.reshape(block_shape), blocked))
+        updated = jax.tree.map(
+            lambda value: value.reshape((groups,) + value.shape[2:]), updated_blocks)
+
     # Padded entries use an out-of-bounds target so they cannot overwrite cell 0.
-    targets = jnp.where(jnp.arange(groups * capacity) < size, indices, size)
-    return jax.tree.map(
-        lambda value: jnp.zeros((size,) + value.shape[2:], dtype=value.dtype).at[targets].set(
-            value.reshape((groups * capacity,) + value.shape[2:]), mode="drop"), updated)
+    with jax.named_scope("therm1_unpack"):
+        targets = jnp.where(valid, indices, size)
+        return jax.tree.map(
+            lambda value: jnp.zeros((size,) + value.shape[2:], dtype=value.dtype).at[targets].set(
+                value.reshape((packed_size,) + value.shape[2:]), mode="drop"), updated)
 
 
 @partial(jax.jit, static_argnames=("options",))
@@ -1363,8 +1406,7 @@ def _icepack_step_therm1(dt, yday, fields, options, parameters,
                 result["fswthrun"][n] * result["aicen_init"][n])
         return result, failed, aerosol_warning
 
-    # Categories share pond/onset state and accumulated fluxes. Preserve their
-    # update order while keeping the entire sweep on the device.
+    # Categories share pond/onset state and accumulated fluxes.
     result, failed, aerosol_warning = lax.fori_loop(
         0, ncat, advance_category, (result, failed, aerosol_warning))
 

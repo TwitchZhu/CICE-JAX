@@ -117,8 +117,9 @@ def solution_dEdd_jax(coszen, srftyp, tau, w0, g, albodr, albodf, nslyr):
     zero = jnp.zeros((), dtype=tau.dtype)
     one = jnp.ones((), dtype=tau.dtype)
     # Unroll the short layer sweeps to avoid launching kernels for each layer.
-    _, (downward, optics) = jax.lax.scan(
-        descend, (one, one, one, zero), jnp.arange(klev + 1), unroll=True)
+    with jax.named_scope("radiation_downward_sweep"):
+        _, (downward, optics) = jax.lax.scan(
+            descend, (one, one, one, zero), jnp.arange(klev + 1), unroll=True)
     trndir, trntdr, trndif, rdndif = tuple(
         jnp.concatenate((top[None], values))
         for top, values in zip((one, one, one, zero), downward))
@@ -134,12 +135,14 @@ def solution_dEdd_jax(coszen, srftyp, tau, w0, g, albodr, albodf, nslyr):
         return following, following
 
     bottom = (jnp.asarray(albodr, dtype=tau.dtype), jnp.asarray(albodf, dtype=tau.dtype))
-    _, upward = jax.lax.scan(ascend, bottom, optics, reverse=True, unroll=True)
+    with jax.named_scope("radiation_upward_sweep"):
+        _, upward = jax.lax.scan(ascend, bottom, optics, reverse=True, unroll=True)
     rupdir, rupdif = tuple(jnp.concatenate((values, base[None]))
                           for values, base in zip(upward, bottom))
     return trndir, trntdr, trndif, rupdir, rupdif, rdndif
 
 
+@partial(jax.named_call, name="radiation_interface_flux")
 def interface_flux_jax(trndir, trntdr, trndif, rupdir, rupdif, rdndif, puny):
     """Net downward direct and diffuse flux at every optical interface."""
     refk = 1.0 / (1.0 - rdndif * rupdif)
@@ -149,6 +152,7 @@ def interface_flux_jax(trndir, trntdr, trndif, rupdir, rupdif, rdndif, puny):
     return jnp.where(dfdir < puny, 0.0, dfdir), jnp.where(dfdif < puny, 0.0, dfdif)
 
 
+@partial(jax.named_call, name="radiation_snow_state")
 def shortwave_dEdd_set_snow_jax(aice, vsno, Tsfc, rsnow, options, params):
     """Snow coverage, density and grain radii for one category."""
     hs = vsno / aice
@@ -170,6 +174,7 @@ def shortwave_dEdd_set_snow_jax(aice, vsno, Tsfc, rsnow, options, params):
     return fs, hs, rhosnw, rsnw
 
 
+@partial(jax.named_call, name="radiation_snow_pond_state")
 def shortwave_dEdd_set_eff_jax(aicen, vsnon, alvln, apondn, hpndn,
                                 ipndn, ffracn, fsnow, dt, Tsfcn,
                                 fsn, hsn, dhsn, rsnow,
@@ -438,6 +443,7 @@ def aerosol_optics_jax(ns, tau, w0, g, dzk, zbio, aero_mp,
     return tau, w0, g
 
 
+@partial(jax.named_call, name="radiation_optical_layers")
 def optical_layers_jax(ns, srftyp, direct, dzk, kabs_chl,
                        snow_radius, rhosnw, hp, zbio, aero_mp,
                        data, options, params):
@@ -754,7 +760,7 @@ def shortwave_dEdd_jax(coszen, aice, vice, hs, fs, rhosnw, rsnw,
         fi = 1.0 - fs - fp
         bare = jax.lax.cond(
             fi > 0.0,
-            lambda _: compute_dEdd_3bd_jax(
+            lambda _: jax.named_call(compute_dEdd_3bd_jax, name="radiation_bare_ice")(
                 0, coszen, hi, 0.0, hp, fi, rhosnw, rsnw,
                 aero_mp, zbio, swvdr, swvdf, swidr, swidf,
                 swuvrdr, swuvrdf, swpardr, swpardf, data, options_3bd, params),
@@ -762,21 +768,21 @@ def shortwave_dEdd_jax(coszen, aice, vice, hs, fs, rhosnw, rsnw,
         if bool(options["five_band"]):
             snow = jax.lax.cond(
                 fs > 0.0,
-                lambda _: compute_dEdd_5bd_jax(
+                lambda _: jax.named_call(compute_dEdd_5bd_jax, name="radiation_snow_optics")(
                     coszen, hi, hs, fs, rhosnw, rsnw, aero_mp, zbio,
                     swvdr, swvdf, swidr, swidf, data, options, params),
                 lambda _: empty, None)
         else:
             snow = jax.lax.cond(
                 fs > 0.0,
-                lambda _: compute_dEdd_3bd_jax(
+                lambda _: jax.named_call(compute_dEdd_3bd_jax, name="radiation_snow_optics")(
                     1, coszen, hi, hs, hp, fs, rhosnw, rsnw,
                     aero_mp, zbio, swvdr, swvdf, swidr, swidf,
                     swuvrdr, swuvrdf, swpardr, swpardf, data, options_3bd, params),
                 lambda _: empty, None)
         pond = jax.lax.cond(
             fp > params["puny"],
-            lambda _: compute_dEdd_3bd_jax(
+            lambda _: jax.named_call(compute_dEdd_3bd_jax, name="radiation_pond_optics")(
                 2, coszen, hi, hs, hp, fp, rhosnw, rsnw,
                 aero_mp, zbio, swvdr, swvdf, swidr, swidf,
                 swuvrdr, swuvrdf, swpardr, swpardf, data, options_3bd, params),
@@ -795,6 +801,8 @@ def shortwave_dEdd_jax(coszen, aice, vice, hs, fs, rhosnw, rsnw,
         return ((jnp.asarray(1.0, dtype=aice.dtype),) * 4
                 + empty[4:] + (zero, zero, zero))
 
+    if options.get("radiation_skip_optics", False):
+        return sunless(None)
     return jax.lax.cond(netsw > params["puny"], sunlit, sunless, None)
 
 

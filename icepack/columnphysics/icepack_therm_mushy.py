@@ -517,6 +517,7 @@ def prep_picard(lsnow, zqsn, zqin, zSin, hilyr, hslyr,
     return zTin, zTsn, Sbr, phi, dxp, kcstar, einit
 
 
+@partial(jax.named_call, name="picard_column_convergence")
 def check_picard_convergence(lsnow, Tsf, Tsf_prev, zTin, zTin_prev,
                              zTsn, zTsn_prev, phi, Tbot, zqin, zqsn,
                              km, ks, hilyr, hslyr, fswint, einit, dt,
@@ -732,6 +733,7 @@ def update_temperatures(lsnow, lcold, T, Tsf, zTin, zTsn):
     return Tsf, zTin, zTsn
 
 
+@partial(jax.named_call, name="picard_heat_conduction")
 def solve_heat_conduction(lsnow, lcold, Tsf, Tbot, zqin0, zqsn0,
                           phi, dt, qpond, qocn, q, w, hilyr, hslyr,
                           dxp, kcstar, Iswabs, Sswabs, fsurfn,
@@ -924,9 +926,6 @@ def picard_solver(lsnow, lcold, Tsf, zqsn, zqin, zSin, zTin, zTsn,
     else:
         def remaining_blocks(values):
             def block(block_index, values):
-                any_pending = lax.pmax(
-                    (picard_active & ~values[18]).astype(jnp.int32), picard_axis_name) > 0
-
                 def advance_block(values):
                     # Keep loop bounds static for reverse-mode AD; only nit is dynamic.
                     return lax.fori_loop(
@@ -934,20 +933,25 @@ def picard_solver(lsnow, lcold, Tsf, zqsn, zqin, zSin, zTin, zTsn,
                         lambda offset, carry: iteration(4 + 8 * block_index + offset, carry),
                         values, unroll=4)
 
-                return lax.cond(any_pending, advance_block, lambda values: values, values)
+                with jax.named_scope("picard_batch_check"):
+                    any_pending = lax.pmax(
+                        (picard_active & ~values[18]).astype(jnp.int32), picard_axis_name) > 0
+                    return lax.cond(any_pending, advance_block, lambda values: values, values)
 
             return lax.fori_loop(0, 12, block, values)
 
         def solve_active(values):
             values = lax.fori_loop(0, 4, iteration, values, unroll=4)
-            any_pending = lax.pmax(
-                (picard_active & ~values[18]).astype(jnp.int32), picard_axis_name) > 0
-            return lax.cond(any_pending, remaining_blocks, lambda values: values, values)
+            with jax.named_scope("picard_batch_check"):
+                any_pending = lax.pmax(
+                    (picard_active & ~values[18]).astype(jnp.int32), picard_axis_name) > 0
+                return lax.cond(any_pending, remaining_blocks, lambda values: values, values)
 
         # XLA may read a conditional's scalar predicate back to the host. Check
         # per block, not per iteration; converged columns still freeze every iteration.
-        any_active = lax.pmax(jnp.asarray(picard_active, dtype=jnp.int32), picard_axis_name) > 0
-        state = lax.cond(any_active, solve_active, lambda values: values, state)
+        with jax.named_scope("picard_batch_active"):
+            any_active = lax.pmax(jnp.asarray(picard_active, dtype=jnp.int32), picard_axis_name) > 0
+            state = lax.cond(any_active, solve_active, lambda values: values, state)
     (Tsf, zqin, zqsn, zTin, zTsn, zSin, phi,
      _, _, _, qbr, fsurfn, flatn, flwoutn, fsensn,
      fcondtop, fcondbot, fadvheat, converged, _, _, diagnostics, iterations) = state
@@ -1033,7 +1037,7 @@ def _two_stage_solver(lsnow, Tsf, zqsn, zqin, zSin, zTin, zTsn,
 
     # Share the iteration loop across both starting surface states. Each column
     # keeps its own boundary condition, convergence flag and retry decision.
-    first = picard_solver(
+    first = jax.named_call(picard_solver, name="picard_first_solve")(
         has_snow, cold_start, jnp.where(cold_start, Tsf0, melt_temperature),
         zqsn0, zqin0, zSin0, zTin, zTsn, phi,
         dt, hilyr, hslyr, km, ks, Iswabs, Sswabs,
@@ -1046,7 +1050,7 @@ def _two_stage_solver(lsnow, Tsf, zqsn, zqin, zSin, zTin, zTsn,
                            first[7] - first[13] < ferrmax)
 
     def retry(_):
-        second = picard_solver(
+        second = jax.named_call(picard_solver, name="picard_retry_solve")(
             has_snow, ~cold_start, jnp.where(cold_start, melt_temperature, Tsf0),
             zqsn0, zqin0, zSin0, zTin, zTsn, phi,
             dt, hilyr, hslyr, km, ks, Iswabs, Sswabs,

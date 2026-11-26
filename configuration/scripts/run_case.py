@@ -4,33 +4,66 @@ import argparse
 import json
 import os
 import sys
+import subprocess
+import threading
+import time
 import traceback
 from contextlib import redirect_stdout
 from datetime import datetime
 from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--profile", action="store_true", help="Capture GPU steps 5-10.")
+parser.add_argument("--profile", action="store_true", help="Capture a GPU trace; default steps: 5-10.")
+parser.add_argument("--profile-steps", nargs=2, type=int, default=(5, 10), metavar=("FIRST", "LAST"),
+                    help="Inclusive GPU trace range when --profile is enabled.")
+parser.add_argument("--dispatch-diagnostics", action="store_true",
+                    help="Record therm1 and radiation batch counts after a single-step GPU trace.")
+parser.add_argument("--verify-column-step", type=int,
+                    help="Compare sunlit radiation batching with the original batching on one step.")
+parser.add_argument("--gpu-sample", action="store_true",
+                    help="Sample the GPU selected by CUDA_VISIBLE_DEVICES every 200 ms.")
+parser.add_argument("--timing-window", nargs=2, type=int, default=(31, 60), metavar=("FIRST", "LAST"),
+                    help="Window for the sampled-run summary; default: 31 60.")
+parser.add_argument("--detailed-timing-window", nargs=2, type=int, metavar=("FIRST", "LAST"),
+                    help="Synchronize physics stages only in this window, in addition to steps 1-7.")
 parser.add_argument("--detailed-timing", action="store_true",
                     help="Synchronize and measure every physics stage on all steps; adds timing overhead.")
-parser.add_argument("--therm1-batch-size", type=int, default=0,
-                    help="Experimental active-cell therm1 batches; 0 uses the full-grid solver.")
-parser.add_argument("--therm1-gpu-control-flow", action="store_true",
-                    help="Experimental therm1 GPU conditional/while graphs; requires compatible CUDA support.")
+parser.add_argument("--therm1-batch-size", type=int, default=4096,
+                    help="Active-cell therm1 batch size (default: 4096); 0 uses the full-grid solver.")
 parser.add_argument("--therm1-picard-merge-snow", action=argparse.BooleanOptionalAction,
                     default=True,
                     help="Share Picard batch checks across snowy and bare ice columns (default: enabled).")
+parser.add_argument("--therm1-coalesce-background", action=argparse.BooleanOptionalAction,
+                    default=None,
+                    help="Group ice-free therm1 batches; enabled by default with active batching.")
+parser.add_argument("--therm1-background-group-size", type=int, default=4,
+                    help="Maximum number of ice-free therm1 batches to combine (default: 4).")
 parser.add_argument("--radiation-batch-size", type=int, default=0,
-                    help="Experimental active-category radiation batches; 0 uses the full-grid solver.")
+                    help="Active-category radiation batch size; 0 uses the full-grid solver.")
+parser.add_argument("--radiation-sunlit-batches", action=argparse.BooleanOptionalAction, default=True,
+                    help="Group sunlit ice categories when radiation batching is enabled (default: enabled).")
 parser.add_argument("--therm2-rebin-guard", action="store_true",
                     help="Skip therm2 rebin transfers when no column needs that transfer.")
 parser.add_argument("--disable-cuda-command-buffer", action="store_true",
                     help="Compatibility fallback; disable CUDA command buffers globally.")
 args = parser.parse_args()
-if args.therm1_gpu_control_flow and args.disable_cuda_command_buffer:
-    parser.error("--therm1-gpu-control-flow conflicts with --disable-cuda-command-buffer")
+for window in (args.timing_window, args.detailed_timing_window, args.profile_steps):
+    if window is not None and not 1 <= window[0] <= window[1]:
+        parser.error("Timing windows require 1 <= FIRST <= LAST")
+if args.detailed_timing and args.detailed_timing_window:
+    parser.error("Choose --detailed-timing or --detailed-timing-window")
+if args.dispatch_diagnostics and (not args.profile or args.profile_steps[0] != args.profile_steps[1]):
+    parser.error("--dispatch-diagnostics requires --profile and a single trace step")
+if args.verify_column_step is not None and args.verify_column_step < 1:
+    parser.error("--verify-column-step must be positive")
 if args.therm1_batch_size < 0:
     parser.error("--therm1-batch-size must be nonnegative")
+if args.therm1_background_group_size < 1:
+    parser.error("--therm1-background-group-size must be positive")
+if args.therm1_coalesce_background is None:
+    args.therm1_coalesce_background = args.therm1_batch_size > 0
+if args.therm1_coalesce_background and args.therm1_batch_size == 0:
+    parser.error("--therm1-coalesce-background requires a positive --therm1-batch-size")
 if args.radiation_batch_size < 0:
     parser.error("--radiation-batch-size must be nonnegative")
 
@@ -56,10 +89,38 @@ import jax
 import jaxlib
 
 jax.config.update("jax_enable_x64", True)
+gpu_info = None
+if args.gpu_sample:
+    if len(jax.devices()) != 1:
+        parser.error("GPU sampling requires one visible GPU; set CUDA_VISIBLE_DEVICES to select it")
+    # CUDA ordinals can differ from nvidia-smi indices. Match the initialized
+    # process to its physical GPU UUID instead of interpreting the ordinal.
+    processes = subprocess.check_output([
+        "nvidia-smi", "--query-compute-apps=pid,gpu_uuid", "--format=csv,noheader,nounits"
+    ], text=True)
+    gpu_uuids = {fields[1].strip() for line in processes.splitlines()
+                 if len(fields := line.split(",")) == 2 and fields[0].strip() == str(os.getpid())}
+    if len(gpu_uuids) == 1:
+        gpu_uuid = gpu_uuids.pop()
+    else:
+        visible = os.environ.get("CUDA_VISIBLE_DEVICES", "").strip()
+        if not visible.startswith("GPU-") or "," in visible:
+            parser.error("Cannot identify this process's GPU in nvidia-smi; set CUDA_VISIBLE_DEVICES to a single full GPU UUID")
+        gpu_uuid = visible
+    gpu_info = subprocess.check_output([
+        "nvidia-smi", "-i", gpu_uuid,
+        "--query-gpu=uuid,name,driver_version", "--format=csv,noheader"
+    ], text=True).strip()
+    if len(gpu_info.splitlines()) != 1:
+        parser.error("GPU sampling requires exactly one physical GPU")
+    gpu_uuid = gpu_info.split(",")[0].strip()
 
 PROFILE_GPU = args.profile
-PROFILE_STEPS = (5, 10)
+PROFILE_STEPS = tuple(args.profile_steps)
 DETAILED_PHYSICS_STEPS = None if args.detailed_timing else tuple(range(1, 8))
+if args.detailed_timing_window:
+    first, last = args.detailed_timing_window
+    DETAILED_PHYSICS_STEPS = tuple(sorted(set(range(1, 8)) | set(range(first, last + 1))))
 PROFILE_PICARD = False
 PICARD_BATCH_STOP = True
 CLEANUP_CATEGORY_UNROLL = 5
@@ -88,11 +149,14 @@ ice_step_mod.DEBUG_REPLAY_ATMO_COEFFICIENTS = False
 ice_step_mod.DEBUG_REPLAY_ATMO_PSI = False
 ice_step_mod.DEBUG_REPLAY_ATMO_MATH = False
 ice_step_mod.PROFILE_PICARD_STEPS = PROFILE_STEPS if PROFILE_PICARD else None
+ice_step_mod.COLUMN_VERIFY_STEP = args.verify_column_step
 ice_step_mod.PICARD_BATCH_STOP = PICARD_BATCH_STOP
 ice_step_mod.THERM1_PICARD_MERGE_SNOW = args.therm1_picard_merge_snow
 ice_step_mod.THERM1_ACTIVE_CAPACITY = args.therm1_batch_size
-ice_step_mod.THERM1_GPU_CONTROL_FLOW = args.therm1_gpu_control_flow
+ice_step_mod.THERM1_COALESCE_BACKGROUND = args.therm1_coalesce_background
+ice_step_mod.THERM1_BACKGROUND_GROUP_SIZE = args.therm1_background_group_size
 ice_step_mod.RADIATION_BATCH_SIZE = args.radiation_batch_size
+ice_step_mod.RADIATION_SUNLIT_BATCHES = args.radiation_sunlit_batches
 ice_step_mod.THERM2_BATCH_JIT = THERM2_BATCH_JIT
 ice_step_mod.THERM2_REBIN_GUARD = args.therm2_rebin_guard
 ice_step_mod.RIDGE_BATCH_JIT = RIDGE_BATCH_JIT
@@ -101,6 +165,41 @@ icepack_itd.CLEANUP_CATEGORY_UNROLL = CLEANUP_CATEGORY_UNROLL
 icepack_itd.REBIN_STATIC_TRACERS = REBIN_STATIC_TRACERS
 
 print(f"Running {CASE.name}; log: {log_path}", flush=True)
+monitor = None
+sample_errors = []
+if args.gpu_sample:
+    sampling_dir = Path("profiles") / log_path.name
+    sampling_dir.mkdir(parents=True, exist_ok=False)
+    (sampling_dir / "environment.json").write_text(json.dumps(dict(
+        gpu=gpu_info, python=sys.version, jax=jax.__version__, jaxlib=jaxlib.__version__,
+        options=vars(args), sample_period_ms=200,
+        environment={key: os.environ.get(key) for key in (
+            "CUDA_VISIBLE_DEVICES", "XLA_FLAGS", "XLA_PYTHON_CLIENT_PREALLOCATE",
+            "OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS")}
+    ), indent=2), encoding="utf-8")
+    sample_file = (sampling_dir / "gpu.csv").open("w", encoding="utf-8")
+    sample_stderr = (sampling_dir / "gpu.stderr").open("w", encoding="utf-8")
+    try:
+        monitor = subprocess.Popen([
+            "nvidia-smi", "-i", gpu_uuid,
+            "--query-gpu=timestamp,utilization.gpu,utilization.memory,memory.used,power.draw,clocks.sm,temperature.gpu",
+            "--format=csv,nounits", "-lms", "200"
+        ], stdout=subprocess.PIPE, stderr=sample_stderr, text=True)
+    except BaseException:
+        sample_file.close()
+        sample_stderr.close()
+        raise
+    def collect_samples():
+        try:
+            for line in monitor.stdout:
+                stamp = "sample_monotonic" if line.startswith("timestamp,") else f"{time.perf_counter():.9f}"
+                sample_file.write(stamp + ", " + line)
+                sample_file.flush()
+        except Exception as error:
+            sample_errors.append(str(error))
+    collector = threading.Thread(target=collect_samples, daemon=True)
+    collector.start()
+    print(f"GPU sampling: {gpu_info}; results: {sampling_dir}", flush=True)
 if profile_dir is not None:
     print(f"GPU profile steps {PROFILE_STEPS}: {profile_dir}", flush=True)
 with log_path.open("w", encoding="utf-8") as log:
@@ -113,9 +212,12 @@ with log_path.open("w", encoding="utf-8") as log:
             print("Backend:", jax.default_backend(), "devices:", jax.devices())
             print("JAX x64:", jax.config.x64_enabled)
             print("Picard iteration statistics:", ice_step_mod.PROFILE_PICARD_STEPS)
+            print("Column same-input verification step:", args.verify_column_step)
             print("Therm1 active-cell batch size (0=full grid):", args.therm1_batch_size)
-            print("Therm1 GPU conditional/while graphs:", args.therm1_gpu_control_flow)
+            print("Therm1 coalesced background batches:", args.therm1_coalesce_background)
+            print("Therm1 background group size:", args.therm1_background_group_size)
             print("Radiation active-category batch size (0=full grid):", args.radiation_batch_size)
+            print("Radiation sunlit optical batches:", args.radiation_sunlit_batches)
             print("Picard batch convergence guard:", PICARD_BATCH_STOP,
                   "schedule=4+12x8" if PICARD_BATCH_STOP else "schedule=100")
             print("Picard shared snow and bare ice checks:", args.therm1_picard_merge_snow)
@@ -133,10 +235,29 @@ with log_path.open("w", encoding="utf-8") as log:
                 print(f"{name}={os.environ.get(name, '<unset>')}")
             print("Input namelist:\n" + Path("ice_in").read_text(encoding="utf-8"), flush=True)
             icemodel(profile_dir=profile_dir, profile_steps=PROFILE_STEPS,
-                     detailed_physics_steps=DETAILED_PHYSICS_STEPS)
+                     detailed_physics_steps=DETAILED_PHYSICS_STEPS,
+                     dispatch_diagnostics=args.dispatch_diagnostics)
             jax.effects_barrier()
             print(f"Final calendar: istep1={ice_calendar.istep1}, npt={ice_calendar.npt}", flush=True)
     except BaseException:
         traceback.print_exc(file=log)
         raise
+    finally:
+        if monitor is not None:
+            if monitor.poll() is not None:
+                sample_errors.append("nvidia-smi stopped before the model finished")
+            else:
+                monitor.terminate()
+            monitor.wait()
+            collector.join()
+            sample_file.close()
+            sample_stderr.close()
 print(f"Completed {CASE.name}", flush=True)
+if args.gpu_sample:
+    if sample_errors:
+        raise RuntimeError(f"GPU sampling failed: {sample_errors}; see {sampling_dir}/gpu.stderr")
+    subprocess.run([
+        sys.executable, str(source / "configuration/scripts/summarize_timing.py"), str(log_path),
+        "--gpu-samples", str(sampling_dir / "gpu.csv"), "--output", str(sampling_dir / "timing"),
+        "--window", str(args.timing_window[0]), str(args.timing_window[1])
+    ], check=True)
