@@ -9,8 +9,9 @@ from netCDF4 import Dataset
 import numpy as np
 
 
-def compare_cases(experiment, labels):
-    reference_case = experiment / labels[0]
+def compare_cases(experiment, labels, reference_case=None):
+    if reference_case is None:
+        reference_case = experiment / labels[0]
     reference_files = sorted(p.relative_to(reference_case) for p in reference_case.rglob("*.nc"))
     if len(reference_files) != 3:
         raise ValueError(f"{reference_case}: expected three NetCDF outputs, found {reference_files}")
@@ -29,11 +30,17 @@ def compare_cases(experiment, labels):
                 for key, variable in actual.variables.items():
                     expected = reference[key]
                     x, y = variable[:], expected[:]
-                    if (variable.dtype != expected.dtype or variable.dimensions != expected.dimensions
-                            or not np.array_equal(np.ma.getdata(x), np.ma.getdata(y))
-                            or not np.array_equal(np.ma.getmaskarray(x), np.ma.getmaskarray(y))
-                            or not np.all(np.isfinite(np.ma.compressed(x)))):
-                        raise ValueError(f"{label}/{rel}: check failed for {key}")
+                    field = f"{label}/{rel}/{key}"
+                    if variable.dtype != expected.dtype or variable.dimensions != expected.dimensions or x.shape != y.shape:
+                        raise ValueError(f"{field}: dtype, dimensions or shape differ")
+                    if not np.array_equal(np.ma.getmaskarray(x), np.ma.getmaskarray(y)):
+                        raise ValueError(f"{field}: missing-data masks differ")
+                    if not np.all(np.isfinite(np.ma.compressed(x))):
+                        raise ValueError(f"{field}: non-finite values")
+                    actual_data, expected_data = np.ma.getdata(x), np.ma.getdata(y)
+                    if not np.array_equal(actual_data, expected_data):
+                        index = np.unravel_index(np.argmax(actual_data != expected_data), x.shape)
+                        raise ValueError(f"{field}{index}: actual={actual_data[index]}, reference={expected_data[index]}")
                     count += 1
             digest = hashlib.sha256()
             with (case / rel).open("rb") as stream:

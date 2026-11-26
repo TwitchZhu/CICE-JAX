@@ -185,7 +185,7 @@ def _write_dispatch_counts(path, step, snapshots, static, puny):
 
 
 def CICE_Run(pytree, static, diagnose=False, profile_dir=None, profile_steps=(5, 7),
-             detailed_physics_steps=None, dispatch_diagnostics=False):
+             detailed_physics_steps=None, dispatch_diagnostics=False, async_evp_timing=False):
     """Advance CICE, keeping the file and calendar work on the host."""
     profile_start, profile_end = profile_steps
     if profile_dir is not None and not (1 <= profile_start <= profile_end):
@@ -206,11 +206,13 @@ def CICE_Run(pytree, static, diagnose=False, profile_dir=None, profile_steps=(5,
         "TIMING dotted stages are included in their parent; sync_seconds is included in seconds.\n")
     ice_fileunits.nu_diag.write(
         f"TIMING detailed physics steps={detailed_physics_steps}; None means all steps.\n"
+        f"TIMING asynchronous EVP outside detailed steps={async_evp_timing}.\n"
         "TIMING physics completion stays synchronized when physics substage timing is disabled.\n")
     #--------------------------------------------------------------------
     # initialize error code and step timer
     #--------------------------------------------------------------------
-    ice_timers.configure_timer_scopes(static)
+    ice_timers.configure_timer_scopes(
+        static, async_evp_timing=async_evp_timing and detailed_physics_steps is not None)
     ice_timers.ice_timer_start(ice_timers.timer_step)
     try:
         #--------------------------------------------------------------------
@@ -232,7 +234,8 @@ def CICE_Run(pytree, static, diagnose=False, profile_dir=None, profile_steps=(5,
             detailed_physics = (detailed_physics_steps is None
                                 or step_number in detailed_physics_steps)
             timing = {"step": step_number, "seconds": pending_forcing,
-                      "detailed_physics": detailed_physics}
+                      "detailed_physics": detailed_physics,
+                      "synchronous_evp": detailed_physics or not async_evp_timing}
             if dispatch_diagnostics and profile_active and step_number == profile_end:
                 timing["dispatch_inputs"] = {}
             pending_forcing = {}

@@ -20,7 +20,7 @@ import jax
 
 
 def icemodel(wave_seed=None, diagnose=False, profile_dir=None, profile_steps=(5, 7),
-             detailed_physics_steps=None, dispatch_diagnostics=False):
+             detailed_physics_steps=None, dispatch_diagnostics=False, async_evp_timing=False):
     timing = ice_timers.RunTiming()
     completed = False
     try:
@@ -33,7 +33,8 @@ def icemodel(wave_seed=None, diagnose=False, profile_dir=None, profile_steps=(5,
             pytree = CICE_Run(pytree, static, diagnose=diagnose,
                              profile_dir=profile_dir, profile_steps=profile_steps,
                              detailed_physics_steps=detailed_physics_steps,
-                             dispatch_diagnostics=dispatch_diagnostics)
+                             dispatch_diagnostics=dispatch_diagnostics,
+                             async_evp_timing=async_evp_timing)
             jax.block_until_ready(pytree)
             jax.effects_barrier()
         with ice_timers.timing_phase("finalize"):

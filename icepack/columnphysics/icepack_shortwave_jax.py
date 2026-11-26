@@ -95,7 +95,7 @@ def solution_dEdd_jax(coszen, srftyp, tau, w0, g, albodr, albodf, nslyr):
         return jax.lax.cond(k == kfrsnl, fresnel, lambda x: x,
                             (rdirk, rdifa, rdifb, tdirk, tdifa, tdifb, trn))
 
-
+    layer_optics = jax.named_call(layer_optics, name="radiation_layer_coefficients")
 
     def descend(carry, k):
         trndir, trntdr, trndif, rdndif = carry

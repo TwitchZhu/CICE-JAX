@@ -1,11 +1,13 @@
-name: cice_jax
+name: cice_jax092
 channels:
   - conda-forge
 dependencies:
-  - python=3.10
+  - python=3.11
   - pip
   - numpy
+  - scipy
   - netcdf4
   - pip:
       # Linux NVIDIA GPU; pip installs the CUDA 12 and cuDNN runtime wheels.
-      - jax[cuda12]==0.6.2
+      - jax[cuda12]==0.9.2
+      - jaxlib==0.9.2

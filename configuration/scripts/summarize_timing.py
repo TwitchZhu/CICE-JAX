@@ -64,8 +64,9 @@ for step in sorted({row["step"] for row in stages}):
     steps.append(dict(step=step, start_monotonic=start, end_monotonic=end,
         elapsed_seconds=end-start, logged_wall_seconds=wall.get(step, ""), compile_seconds=costs["compile"],
         execution_seconds=max(0., end-start-sum(costs.values())), output_seconds=costs["output"],
-        profiling_seconds=costs["profiling"], evp_compile_seconds=sum(row["compile_seconds"] for row in evp),
-        evp_execution_seconds=sum(row["execution_seconds"] for row in evp),
+        profiling_seconds=costs["profiling"],
+        evp_compile_seconds=sum(row["compile_seconds"] for row in evp) if evp else "",
+        evp_execution_seconds=sum(row["execution_seconds"] for row in evp) if evp else "",
         gpu_samples=len(gpu), gpu_sample_mean_percent=statistics.mean(gpu) if gpu else ""))
 
 summary = []
@@ -94,6 +95,7 @@ metadata = dict(log=str(args.log), total=total[0], steps=len(steps), stage_calls
         "nested stages overlap parents; do not sum stage_summary rows",
         "step interval spans its first to last measured root stage, including consumed forcing; logged_wall_seconds also includes remaining driver overhead",
         "default detailed physics coverage is steps 1-7; --detailed-timing measures every step with additional synchronization",
+        "blank EVP timings indicate steps without a standalone EVP measurement; full physics timing still includes EVP",
         "step GPU averages are coarse device-wide samples with the device's own averaging period; they do not resolve individual kernels",
         "initial output is included in TIMING_TOTAL and may have no timestep stage record",
     ])

@@ -322,8 +322,9 @@ def init_ice_timers():
     timer_updstate = _get_ice_timer("UpdState")
 
 
-def configure_timer_scopes(static):
+def configure_timer_scopes(static, async_evp_timing=False):
     """Explain fused/partial scopes instead of reporting unmeasured work as zero."""
+    evp_coverage = "sampled" if async_evp_timing else "all-step"
     notes = {
         3: "sampled momentum solve incl. history initialization; broader than solver alone",
         4: "sampled horizontal transport incl. fused halos",
@@ -339,7 +340,8 @@ def configure_timer_scopes(static):
         16: "sampled biogeochemistry stage",
         17: "timestep forcing read/upload/preparation; excludes initialization forcing",
         18: "not separately measured: no standalone 1D EVP core timer",
-        19: "all-step synchronized EVP entry incl. fused preparation/subcycles/writeback; broader than Fortran timer_evp",
+        19: f"{evp_coverage} synchronized EVP entry incl. fused preparation/subcycles/writeback; "
+            "broader than Fortran timer_evp",
         20: "sampled thermo/dynamics update_state; snow-stage update not separated",
     }
     for number, note in notes.items():

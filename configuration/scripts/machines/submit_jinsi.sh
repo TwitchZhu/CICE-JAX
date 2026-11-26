@@ -18,7 +18,8 @@ shift
 test -f cice.setup
 test -f "${case_path}/case.json"
 test -f "${case_path}/run.py"
-test -f ./cice_jax.sif
+sif="${CICE_JAX_SIF:-./cice_jax.sif}"
+test -f "${sif}"
 command -v apptainer >/dev/null
 
 # Bind the common parent to include sibling CICE/input data as well as source.
@@ -30,4 +31,4 @@ export APPTAINERENV_OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
 export APPTAINERENV_JAX_PLATFORMS=cuda
 
 exec apptainer exec --nv --cleanenv --bind "${work_root}:${work_root}" --pwd "${PWD}" \
-    ./cice_jax.sif python -u "${case_path}/run.py" "$@"
+    "${sif}" python -u "${case_path}/run.py" "$@"

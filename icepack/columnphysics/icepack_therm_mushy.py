@@ -376,6 +376,7 @@ def solve_salinity(zSin, Sbr, Spond, sss, q, dSdt, w,
     return zSin, jnp.min(zSin) < 0.0
 
 
+@partial(jax.named_call, name="picard_tridiagonal_solve")
 def tdma_solve_sparse(a, b, c, d):
     """Solve the sparse tridiagonal system with Fortran's sweep order."""
     n = d.shape[-1]

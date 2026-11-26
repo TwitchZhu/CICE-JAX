@@ -28,6 +28,8 @@ parser.add_argument("--detailed-timing-window", nargs=2, type=int, metavar=("FIR
                     help="Synchronize physics stages only in this window, in addition to steps 1-7.")
 parser.add_argument("--detailed-timing", action="store_true",
                     help="Synchronize and measure every physics stage on all steps; adds timing overhead.")
+parser.add_argument("--async-evp-timing", action="store_true",
+                    help="Skip standalone EVP timing outside detailed physics steps; retain the physics end barrier.")
 parser.add_argument("--therm1-batch-size", type=int, default=4096,
                     help="Active-cell therm1 batch size (default: 4096); 0 uses the full-grid solver.")
 parser.add_argument("--therm1-picard-merge-snow", action=argparse.BooleanOptionalAction,
@@ -222,6 +224,7 @@ with log_path.open("w", encoding="utf-8") as log:
                   "schedule=4+12x8" if PICARD_BATCH_STOP else "schedule=100")
             print("Picard shared snow and bare ice checks:", args.therm1_picard_merge_snow)
             print("Detailed physics timing steps:", DETAILED_PHYSICS_STEPS)
+            print("Asynchronous EVP outside detailed timing steps:", args.async_evp_timing)
             print("Cleanup category loop unroll:", CLEANUP_CATEGORY_UNROLL)
             print("Rebin static tracer recovery:", REBIN_STATIC_TRACERS)
             print("Therm2 whole-column batch JIT:", THERM2_BATCH_JIT)
@@ -236,7 +239,8 @@ with log_path.open("w", encoding="utf-8") as log:
             print("Input namelist:\n" + Path("ice_in").read_text(encoding="utf-8"), flush=True)
             icemodel(profile_dir=profile_dir, profile_steps=PROFILE_STEPS,
                      detailed_physics_steps=DETAILED_PHYSICS_STEPS,
-                     dispatch_diagnostics=args.dispatch_diagnostics)
+                     dispatch_diagnostics=args.dispatch_diagnostics,
+                     async_evp_timing=args.async_evp_timing)
             jax.effects_barrier()
             print(f"Final calendar: istep1={ice_calendar.istep1}, npt={ice_calendar.npt}", flush=True)
     except BaseException:

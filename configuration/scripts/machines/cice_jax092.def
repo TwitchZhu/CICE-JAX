@@ -1,0 +1,51 @@
+Bootstrap: localimage
+From: cice_jax_base_ubuntu22.04.sif
+
+%labels
+    BaseOS Ubuntu22.04
+    IntendedJAXVersion 0.9.2
+
+%files
+    cice_jax092_env.tar.gz /opt/cice_jax092_env.tar.gz
+
+%post
+    set -eu
+    mkdir -p /opt/cice_jax
+    tar -xzf /opt/cice_jax092_env.tar.gz -C /opt/cice_jax
+    /opt/cice_jax/bin/python /opt/cice_jax/bin/conda-unpack
+    rm /opt/cice_jax092_env.tar.gz
+    export PYTHONNOUSERSITE=1
+    /opt/cice_jax/bin/python -m pip check
+    /opt/cice_jax/bin/python -m pip list --format=freeze > /opt/cice_jax/packages.txt
+
+%environment
+    export PATH="/opt/cice_jax/bin:$PATH"
+    export PYTHONNOUSERSITE=1
+    export XLA_PYTHON_CLIENT_PREALLOCATE=false
+
+%test
+    set -eu
+    JAX_PLATFORMS=cpu /opt/cice_jax/bin/python - <<'PY'
+from importlib.metadata import version
+import jax
+import jax.numpy as jnp
+import jaxlib
+import netCDF4
+import numpy as np
+
+assert jax.__version__ == jaxlib.__version__ == "0.9.2"
+assert version("jax-cuda12-plugin") == version("jax-cuda12-pjrt") == "0.9.2"
+jax.config.update("jax_enable_x64", True)
+x = jnp.arange(8, dtype=jnp.float64)
+y = jax.jit(lambda values: values * values)(x)
+assert y.dtype == jnp.float64
+np.testing.assert_array_equal(np.asarray(y), np.arange(8) ** 2)
+with netCDF4.Dataset("check.nc", "w", diskless=True, persist=False) as ds:
+    ds.createDimension("n", 8)
+    ds.createVariable("values", "f8", ("n",))[:] = np.asarray(y)
+    np.testing.assert_array_equal(ds["values"][:], np.arange(8) ** 2)
+print("JAX", jax.__version__, "CPU FP64 JIT and NetCDF checks passed.")
+PY
+
+%runscript
+    exec /opt/cice_jax/bin/python "$@"

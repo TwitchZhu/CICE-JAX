@@ -2,7 +2,47 @@
 
 执行顺序：准备源码和输入数据 → 创建 Python 环境 → 检查 GPU → 创建 case → 运行 → 查看结果 → 可选 Fortran 对比。
 
-本页介绍在可以直接运行程序的 NVIDIA GPU 节点上执行五天试验。近思 SIF 作业模板见 [submit_jinsi.sh](../configuration/scripts/machines/submit_jinsi.sh)，配置组合见 [配置说明](../configuration/README.md)，gx1 九十天及其他长时试验命令见项目根目录 `测试文档.md`。JAX 使用一个 Python 进程运行完整网格，不需要编译 Fortran，也不使用 `mpirun`。近思宿主机 glibc 2.17 无法直接使用这里的 JAX 0.6.2 环境，应使用已有 SIF。
+本页介绍在可以直接运行程序的 NVIDIA GPU 节点上执行五天试验。近思 SIF 作业模板见 [submit_jinsi.sh](../configuration/scripts/machines/submit_jinsi.sh)，配置组合见 [配置说明](../configuration/README.md)，gx1 九十天及其他长时试验命令见项目根目录 `测试文档.md`。JAX 使用一个 Python 进程运行完整网格。近思宿主机为 glibc 2.17，JAX 0.9.2 的 Linux CUDA 12 插件 wheel 要求 glibc 2.27 或更高版本，因此使用 Ubuntu 22.04 SIF 提供用户态库。[JAX CUDA 12 插件发布文件](https://pypi.org/project/jax-cuda12-plugin/0.9.2/#files)
+
+## 为近思重建 JAX 0.9.2 SIF
+
+现有 `cice_jax.sif` 包含 JAX 0.6.2。切换到 0.9.2 时，用新环境重建并上传 `cice_jax092.sif`。从项目根目录，在可联网且已安装 Conda 和 Apptainer 的 Linux x86-64 构建机执行。项目根目录需放置现有的 `cice_jax_base_ubuntu22.04.sif`。选用 Ubuntu 22.04 构建 Conda 环境，使软件包与基础镜像的用户态系统一致。
+
+```bash
+conda env create -f environment.yml
+conda activate cice_jax092
+conda install -c conda-forge conda-pack
+conda pack -n cice_jax092 -o cice_jax092_env.tar.gz
+apptainer build --fakeroot --mksquashfs-args '-processors 2 -mem 512M' \
+    cice_jax092.sif configuration/scripts/machines/cice_jax092.def
+apptainer test --cleanenv cice_jax092.sif
+sha256sum cice_jax092.sif > cice_jax092.sif.sha256
+```
+
+环境已创建时直接激活。将新镜像和校验文件传到近思对应项目根目录。在 Slurm 已分配 GPU 的计算节点上保留调度器给出的卡号，运行 FP64 JIT 冒烟检查。镜像提供 CUDA 用户态库，计算节点通过 `--nv` 提供宿主 NVIDIA 驱动。确认 GPU 检查通过后再使用新镜像跑 case。
+
+```bash
+sha256sum -c cice_jax092.sif.sha256
+nvidia-smi
+apptainer exec --nv --cleanenv \
+    --env "CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:?Slurm GPU allocation required}" \
+    --env JAX_PLATFORMS=cuda cice_jax092.sif \
+    python -c 'import jax, jaxlib, jax.numpy as jnp; assert jax.__version__ == jaxlib.__version__ == "0.9.2"; jax.config.update("jax_enable_x64", True); x = jnp.arange(8, dtype=jnp.float64); y = jax.jit(lambda z: z * z)(x); assert y.device in jax.devices("cuda") and y.dtype == jnp.float64 and float(y[-1]) == 49.0; print(jax.__version__, jax.devices(), y.dtype)'
+```
+
+新镜像的 GPU 实测和整步验证待在近思执行。比较源码改动时，两组使用同版镜像。长期复用编译缓存时，在项目根目录运行下面的命令，然后提交作业。容器通过 `APPTAINERENV_` 将缓存路径传给 JAX，项目目录对计算节点和容器均可见。
+
+```bash
+mkdir -p .jax_cache_a800_092
+export APPTAINERENV_JAX_COMPILATION_CACHE_DIR="$PWD/.jax_cache_a800_092"
+```
+
+对已经创建好的新 case，在源码根目录显式选择 0.9.2 镜像提交。将 `cases/CASE_NAME` 换为该 case 的实际路径：
+
+```bash
+sbatch --export=ALL,CICE_JAX_SIF=./cice_jax092.sif \
+  configuration/scripts/machines/submit_jinsi.sh cases/CASE_NAME
+```
 
 ## 1. 准备目录和数据
 
@@ -48,19 +88,34 @@ cd cice-dirs/cases
 
 ```bash
 conda env create -f ../../CICE-JAX/environment.yml
-conda activate cice_jax
+conda activate cice_jax092
+python -m pip check
 ```
 
-环境使用 Python 3.10、NumPy、netCDF4 和 `jax[cuda12]==0.6.2`。CUDA 运行时由 pip 依赖安装，宿主机 NVIDIA 驱动仍需支持它。环境已创建时只执行 `conda activate cice_jax`；已有兼容环境也可直接激活使用。
+升级从新建 `cice_jax092` 开始，原 `cice_jax` 可继续用于 0.6.2 基线。新环境使用 Python 3.11、NumPy、SciPy、netCDF4 和 JAX/jaxlib 0.9.2。JAX 的 `cuda12` extra 由 pip 安装 CUDA 12 和 cuDNN。官方文档给出的 Linux CUDA 12 基本驱动要求是 525 或更新版本，实际可用性以 GPU 检查为准。环境已创建时直接激活即可。[JAX 0.9.2 发布信息](https://pypi.org/project/jax/0.9.2/) · [JAX GPU 安装说明](https://docs.jax.dev/en/latest/installation.html#nvidia-gpu)
 
 ## 3. 确认当前节点可以使用 GPU
 
 ```bash
 nvidia-smi
-JAX_PLATFORMS=cuda python -c "import jax; jax.config.update('jax_enable_x64', True); print('JAX:', jax.__version__); print('Devices:', jax.devices()); print('x64:', jax.config.x64_enabled)"
+JAX_PLATFORMS=cuda python - <<'PY'
+from importlib.metadata import version
+import jax
+import jax.numpy as jnp
+import jaxlib
+
+assert jax.__version__ == jaxlib.__version__ == "0.9.2"
+assert version("jax-cuda12-plugin") == version("jax-cuda12-pjrt") == "0.9.2"
+jax.config.update("jax_enable_x64", True)
+x = jnp.arange(8, dtype=jnp.float64)
+y = jax.jit(lambda values: values * values)(x)
+assert y.device in jax.devices("cuda") and y.dtype == jnp.float64
+assert float(y[-1]) == 49.0
+print("JAX", jax.__version__, jax.devices(), y.dtype)
+PY
 ```
 
-应看到 CUDA GPU，且 `x64: True`。先解决这里的驱动或环境错误，再运行模型。生成的 `run.py` 同样要求 CUDA，GPU 初始化失败时会报错，不会悄悄改用 CPU。
+通过时会打印 JAX 0.9.2、CUDA GPU 和 `float64`。生成的 `run.py` 同样要求 CUDA。
 
 本例使用默认的第一张可见 GPU。如果节点有多张卡，可以在确认可用卡号后设置 `CUDA_VISIBLE_DEVICES`；已有 GPU 可见性限制时沿用现有设置。本版本没有实现跨多张 GPU 的网格分解。
 

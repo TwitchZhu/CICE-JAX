@@ -1186,13 +1186,15 @@ def step_dyn_horiz(pytree, static, timing=None):
         pytree = {**pytree, "state": state}
         kdyn = int(static["ice_dyn_shared"]["kdyn"])
         if kdyn == 1:
-            if timing is not None:
+            synchronous_evp = timing is not None and timing.get("synchronous_evp", True)
+            if synchronous_evp:
                 # Exclude queued thermodynamics and history initialization from EVP.
                 jax.block_until_ready(pytree)
                 jax.effects_barrier()
-            evp_started = time.perf_counter()
+                evp_started = time.perf_counter()
             pytree = ice_dyn_evp.evp(pytree, static, dt)
-            ice_timers.record_stage(timing, "physics.horizontal.evp", evp_started, pytree)
+            if synchronous_evp:
+                ice_timers.record_stage(timing, "physics.horizontal.evp", evp_started, pytree)
         elif kdyn == 2:
             pytree = ice_dyn_eap.eap(pytree, static, dt)
         elif kdyn == 3:
