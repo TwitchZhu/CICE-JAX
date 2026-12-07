@@ -30,6 +30,39 @@ from cicecore.shared.ice_kinds_mod import dbl_kind
 
 _endian = {}
 
+
+def read_unformatted_record(stream, expected=None, layout=None):
+    """Read a Fortran sequential record, checking both markers and byte order.
+
+    Return payload and (byte order, marker width); reuse that layout for
+    subsequent records. Negative/subrecord markers are rejected explicitly.
+    """
+    start = stream.tell()
+    stream.seek(0, 2)
+    end = stream.tell()
+    candidates = (layout,) if layout is not None else (
+        ("<", 4), (">", 4), ("<", 8), (">", 8))
+    for endian, width in candidates:
+        stream.seek(start)
+        marker = stream.read(width)
+        if len(marker) != width:
+            continue
+        length = int.from_bytes(marker, "little" if endian == "<" else "big", signed=True)
+        if length < 0 or start + 2 * width + length > end:
+            continue
+        if expected is not None and length != expected:
+            continue
+        stream.seek(start + width + length)
+        if stream.read(width) != marker:
+            continue
+        stream.seek(start + width)
+        payload = stream.read(length)
+        stream.seek(width, 1)
+        return payload, (endian, width)
+    stream.seek(start)
+    raise ValueError(f"Invalid/truncated Fortran sequential record at byte {start}; "
+                     f"expected payload bytes={expected}, layout={layout}")
+
 # format for input array
 # (real/integer, 4-byte/8-byte)
 # nbits indicates whether the file is sequential or direct access.

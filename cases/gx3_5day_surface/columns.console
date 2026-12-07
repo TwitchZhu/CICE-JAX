@@ -1,8 +1,0 @@
-two_stage_solver_snow semi_implicit False axis None PASS
-two_stage_solver_snow semi_implicit False axis columns PASS
-two_stage_solver_snow semi_implicit True axis None PASS
-two_stage_solver_snow semi_implicit True axis columns PASS
-two_stage_solver_nosnow semi_implicit False axis None PASS
-two_stage_solver_nosnow semi_implicit False axis columns PASS
-two_stage_solver_nosnow semi_implicit True axis None PASS
-two_stage_solver_nosnow semi_implicit True axis columns PASS

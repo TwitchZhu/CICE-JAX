@@ -1,4 +1,0 @@
-remap_baseline1 31-60 ms 274.3285333333333 GPU {'samples': 30, 'mean_percent': 52.266666666666666, 'mean_power_w': 96.44333333333333, 'min_sm_mhz': 1965.0, 'max_sm_mhz': 1980.0} equal 241
-remap_candidate1 31-60 ms 250.84980000000002 GPU {'samples': 27, 'mean_percent': 64.25925925925925, 'mean_power_w': 105.06074074074074, 'min_sm_mhz': 1965.0, 'max_sm_mhz': 1980.0} equal 241
-remap_candidate2 31-60 ms 225.49763333333334 GPU {'samples': 23, 'mean_percent': 56.82608695652174, 'mean_power_w': 100.80869565217391, 'min_sm_mhz': 1980.0, 'max_sm_mhz': 1980.0} equal 241
-remap_baseline2 31-60 ms 235.3801 GPU {'samples': 25, 'mean_percent': 63.08, 'mean_power_w': 104.2336, 'min_sm_mhz': 1980.0, 'max_sm_mhz': 1980.0} equal 241

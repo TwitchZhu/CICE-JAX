@@ -1,9 +1,0 @@
-{
-  "decision": "rejected; baseline restored",
-  "baseline_commit": "4454fee",
-  "candidate_source_sha256": "7ced5ab5dd7aafe01c76962c83e0c5cfde8b72db24adac211c75b76fae93ea4b",
-  "final_source_sha256": "7a07be34a67ac37e4cfe93cb33727285fa85a824b37dd38accbec750d38226eb",
-  "candidate_patch_sha256": "6387b631ba6ddd748b78a770ea4ddf1ba56751bd60a26e3b93ac6c295e61af58",
-  "generated_launchers_removed": true,
-  "pushed": false
-}

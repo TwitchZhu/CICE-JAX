@@ -9,9 +9,11 @@ __pycache__/
 .env.*
 
 # Local experiments and development notes
-# Reviewed optimization evidence is explicitly tracked with git add -f.
-# Keep this default exclusion to avoid adding generated outputs and caches.
 /cases/
+*.sif
+*.sif.*
+/configuration/scripts/machines/cice_jax092.def
+/configuration/scripts/machines/build_jinsi_sif.sh
 /server_log/
 /函数文档.md
 /初始化状态.md

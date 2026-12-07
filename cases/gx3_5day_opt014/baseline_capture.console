@@ -1,6 +1,0 @@
-Running baseline_capture; log: /mnt/e/Code/CICE-JAX/cases/gx3_5day_opt014/baseline_capture/cice.runlog.20261117-132933-390358
-2026-11-17 13:31:04.157944: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
-2026-11-17 13:31:13.155687: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
-Completed baseline_capture
-Exported 120 steps and 2735 stage calls to cases/gx3_5day_opt014/baseline_capture/timing
-Completed baseline_capture

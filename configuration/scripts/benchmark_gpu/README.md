@@ -2,6 +2,21 @@
 
 从 CICE-JAX 源码根目录调用这些工具。OPT-019 及更早结果使用 JAX/jaxlib 0.6.2，OPT-020 对照使用独立的 `cice_jax092` 环境。
 
+## 与 WRF-JAX 表 3 对齐的 gx1 稳定积分基线
+
+在 RTX 3090 上使用 WRF-JAX v1.1.28 的 conda-forge GPU 构建，运行一组 gx1 五天、120 步、FP64、同步 EVP 的基线。脚本新建 case 并记录软件包、源码与输出校验值。
+
+```bash
+conda activate cice_jax092
+CUDA_VISIBLE_DEVICES=5 bash configuration/scripts/benchmark_gpu/gx1_sustained_baseline.sh \
+  "/home/super/zxy/cice-dirs/cases/gx1_5day_sustained_$(date +%Y%m%d_%H%M%S)" \
+  /home/super/zxy/CICE/input
+```
+
+`--sustained-gpu` 在窗口前将所需的七个 JRA55 原始场读入主存，按原步号取用，逐步执行网格映射、强迫插值、上传、同步和全部计划内物理。基准支持单个年文件内的 JRA55、大洋默认强迫及关闭辅助强迫输入的配置。第 31 步的强迫准备开始到第 60 步结束为连续积分窗口，运行日志在窗口结束后写出。脚本每秒查询指定卡的 `utilization.gpu`，窗口两端各裁一秒，保留低利用率读数。记录到编译、模型输出或采样异常时，报告给出原因。
+
+查看 `profiles/cice.runlog.*/timing/window_summary.json` 中的 `sustained_integration`。其中 `mean_gpu_percent` 为本算例的样本算术平均，`mean_wall_ms` 为连续积分墙钟，`preload_seconds` 为预读耗时，`wall_with_preload_ms` 为预读和积分合计的每步耗时。整次运行分账见 `total`。目标为同环境下整步加速、数值验证通过，并在无数据读写窗口达到 90% 的整卡均值。论文对 27 个算例的均值等权汇总，本次记录一个 gx1 算例。[论文表 3](https://arxiv.org/html/2610.35095v1#S3.T3)
+
 ## OPT-020 单 GPU 五天对照
 
 在 3090 服务器上传当前源码。从项目根目录用 `conda env create -f environment.yml` 创建环境后执行：

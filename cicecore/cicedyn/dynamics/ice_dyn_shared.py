@@ -536,12 +536,18 @@ def dyn_prep2(fields, iceTmask, Xmask, bounds, dt,
     return result
 
 
+def _norm_from_squared(squared):
+    """Use the zero subgradient for a velocity or strain norm at rest."""
+    at_rest = squared == 0
+    return jnp.where(at_rest, 0.0, jnp.sqrt(jnp.where(at_rest, 1.0, squared)))
+
+
 def dyn_finish(uvel, vvel, uocn, vocn, aiX, fm, Cw,
                strocnx, strocny, iceXmask, parameters):
     """Update the ocean stress from the final ice velocity."""
     urel = uocn - uvel
     vrel = vocn - vvel
-    drag = parameters["rhow"] * Cw * jnp.sqrt(urel**2 + vrel**2) * aiX
+    drag = parameters["rhow"] * Cw * _norm_from_squared(urel**2 + vrel**2) * aiX
     # The configured turning angle is zero (cosw=1, sinw=0).
     strocnx = jnp.where(iceXmask, drag * urel, strocnx)
     strocny = jnp.where(iceXmask, drag * vrel, strocny)
@@ -671,11 +677,11 @@ def stepu(fields, stress_terms, Cw, uarear, iceUmask,
     # Fortran stepu calls this drag magnitude vrel; waterx/watery give its
     # x/y direction before the momentum solve.
     drag = (fields["aiX"] * parameters["rhow"] * Cw
-            * jnp.sqrt(urel**2 + vrel**2))
+            * _norm_from_squared(urel**2 + vrel**2))
     taux = drag * fields["waterx"]
     tauy = drag * fields["watery"]
     # Fortran Cb is the speed-regularized seabed drag coefficient.
-    basal = fields["TbU"] / (jnp.sqrt(uold**2 + vold**2) + 5.0e-5)
+    basal = fields["TbU"] / (_norm_from_squared(uold**2 + vold**2) + 5.0e-5)
     cca = ((dyn_parameters["brlx"] + dyn_parameters["revp"])
            * fields["Umassdti"] + drag + basal)
     ccb = fields["fm"]  # sinw=0 in this CICE configuration.
@@ -776,8 +782,8 @@ def strain_rates(uvel, vvel, dxT, dyT, cxp, cyp, cxm, cym,
         -cyp * vsw + dyT * vs - cxp * usw + dxT * uw,
         -cym * vs - dyT * vsw - cxp * us + dxT * uc,
     ), axis=-1)
-    delta = jnp.sqrt(div**2 + dyn_parameters["e_factor"]
-                     * (tension**2 + shear**2))
+    delta = _norm_from_squared(
+        div**2 + dyn_parameters["e_factor"] * (tension**2 + shear**2))
     return tuple(jnp.where(iceTmask[..., None], value, 0.0)
                  for value in (div, tension, shear, delta))
 
@@ -795,7 +801,7 @@ def deformations(uvel, vvel, grid, shared, iceTmask, dyn_parameters):
                   + delta[..., 2]) * grid["tarear"]
     rdg_conv = -jnp.minimum(divu, 0.0)
     rdg_shear = 0.5 * (tmp - jnp.abs(divu))
-    shear = 0.25 * grid["tarear"] * jnp.sqrt(
+    shear = 0.25 * grid["tarear"] * _norm_from_squared(
         (tension[..., 0] + tension[..., 1] + tension[..., 3]
          + tension[..., 2])**2
         + (shearing[..., 0] + shearing[..., 1] + shearing[..., 3]

@@ -1,3 +1,0 @@
-Prepared baseline {'lowering': 10.491169971006457, 'compile_or_load': 8.728500874014571, 'first_execution': 0.3159885940258391}
-Prepared candidate {'lowering': 11.439616126997862, 'compile_or_load': 656.3700584630133, 'first_execution': 1.073846516024787}
-Result 30 {'baseline': 45.19636117183836, 'candidate': 30.676545572350733} {'baseline': 40.14357048436068, 'candidate': 29.974984005093575}

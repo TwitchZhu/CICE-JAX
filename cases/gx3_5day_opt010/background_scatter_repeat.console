@@ -1,6 +1,0 @@
-Prepared baseline {'lowering': 10.703005691000726, 'compile_or_load': 8.39964407501975, 'first_execution': 0.3142803249647841}
-Prepared candidate {'lowering': 10.213974115031306, 'compile_or_load': 7.658781423990149, 'first_execution': 0.3166450739954598}
-Result 30 {'baseline': 39.27864367578877, 'candidate': 27.655598778801505} {'baseline': 37.467342510353774, 'candidate': 27.074021520093083}
-Result 50 {'baseline': 37.132063054014, 'candidate': 27.331148905796} {'baseline': 36.114454036578536, 'candidate': 27.058062987634912}
-Boundary no_ice baseline
-Boundary no_ice candidate

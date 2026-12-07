@@ -594,7 +594,7 @@ def _scatter_slab(array, slab, diag, field_loc, field_type, subname, varname, nr
     array[array > dbl_kind(1.0e30)] = c0
 
 
-def _dataset_xy(dataset, nrec, varname, array, diag, field_loc, field_type, path=""):
+def _dataset_xy_slab(dataset, nrec, varname):
     """One horizontal record. nrec is 1-based. i is axis 0, then j, then time."""
     subname = "(ice_read_nc_xy)"
     if varname not in dataset.variables:
@@ -635,7 +635,12 @@ def _dataset_xy(dataset, nrec, varname, array, diag, field_loc, field_type, path
     if transpose:
         slab = slab.T
     _check_ij(slab, subname, varname)
-    _scatter_slab(array, slab, diag, field_loc, field_type, subname, varname, nrec, path)
+    return slab
+
+
+def _dataset_xy(dataset, nrec, varname, array, diag, field_loc, field_type, path=""):
+    slab = _dataset_xy_slab(dataset, nrec, varname)
+    _scatter_slab(array, slab, diag, field_loc, field_type, "(ice_read_nc_xy)", varname, nrec, path)
     return array
 
 
@@ -889,7 +894,7 @@ def init_forcing_atmo():
         _abort(subname + " ERROR atm_data_type unknown = " + atm)
 
 
-def get_forcing_atmo(defer_ice_correction=False):
+def get_forcing_atmo(defer_ice_correction=False, jra_records=None):
     """Read atmospheric inputs; the device driver can apply the JRA55 ice cap.
 
     With defer_ice_correction, the caller must correct Tair and potT using
@@ -922,7 +927,7 @@ def get_forcing_atmo(defer_ice_correction=False):
     if atm == "ncar":
         ncar_data()
     elif "JRA55" in atm:
-        JRA55_data(defer_ice_correction=defer_ice_correction)
+        JRA55_data(defer_ice_correction=defer_ice_correction, records=jra_records)
     elif atm == "hadgem":
         hadgem_data()
     elif atm == "monthly":
@@ -2014,8 +2019,8 @@ def _jra_copy_slot():
     fsnow_data[:, :, 0] = fsnow_data[:, :, 1]
 
 
-def _jra_read_slot(dataset, recnum, slot):
-    names = (
+def _jra_fields():
+    return (
         ("airtmp", Tair_data),
         ("wndewd", uatm_data),
         ("wndnwd", vatm_data),
@@ -2024,20 +2029,35 @@ def _jra_read_slot(dataset, recnum, slot):
         ("dlwsfc", flw_data),
         ("ttlpcp", fsnow_data),
     )
-    for fieldname, store in names:
-        _dataset_xy(
-            dataset,
-            recnum,
-            fieldname,
-            store[:, :, slot],
-            local_debug,
-            field_loc_center,
-            field_type_scalar,
-            uwind_file,
-        )
 
 
-def JRA55_data(defer_ice_correction=False):
+def preload_jra_window(steps):
+    """Read raw slabs for consecutive forcing times starting at the current calendar."""
+    if ("JRA55" not in _atm_type() or _ocn_type() != "default"
+            or icepack_tracers.tr_iso or icepack_tracers.tr_aero
+            or icepack_parameters.skl_bgc or icepack_parameters.z_tracers):
+        raise ValueError("The sustained GPU benchmark supports JRA55 with default ocean and no auxiliary forcing files")
+    secday = float(_params("secday")["secday"])
+    seconds = (int(ice_calendar.yday) - 1) * secday + int(ice_calendar.msec)
+    first = int(seconds / (secday / 8)) + 1
+    last = int((seconds + (steps - 1) * ice_calendar._nint(ice_calendar.dt)) / (secday / 8)) + 2
+    if last > int(ice_calendar.days_per_year) * 8:
+        raise ValueError("Select a sustained GPU window within one forcing file")
+    path = file_year(uwind_file, _forcing_year())
+    with _nc_open(path) as dataset:
+        return {(path, rec, name): _dataset_xy_slab(dataset, rec, name)
+                for rec in range(first, last + 1) for name, _ in _jra_fields()}
+
+
+def _jra_read_slot(dataset, recnum, slot, records=None):
+    for name, store in _jra_fields():
+        slab = (_dataset_xy_slab(dataset, recnum, name) if records is None
+                else records[(uwind_file, recnum, name)])
+        _scatter_slab(store[:, :, slot], slab, local_debug, field_loc_center,
+                      field_type_scalar, "(ice_read_nc_xy)", name, recnum, uwind_file)
+
+
+def JRA55_data(defer_ice_correction=False, records=None):
     global uwind_file, c1intp, c2intp, frec_info
     global _jra_dataset, _jra_dataset_path
     subname = "(JRA55_data)"
@@ -2120,11 +2140,11 @@ def JRA55_data(defer_ice_correction=False):
                     _jra_copy_slot()
                 else:
                     # Reuse the annual file across steps; retain at most one handle.
-                    if _jra_dataset_path != uwind_file:
+                    if records is None and _jra_dataset_path != uwind_file:
                         close_forcing()
                         _jra_dataset = _nc_open(uwind_file)
                         _jra_dataset_path = uwind_file
-                    _jra_read_slot(_jra_dataset, recnum, n1 - 1)
+                    _jra_read_slot(_jra_dataset, recnum, n1 - 1, records)
             frec_info[0, n1 - 1] = lfyear
             frec_info[1, n1 - 1] = recnum
     except BaseException:

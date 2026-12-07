@@ -58,6 +58,7 @@ from cicecore.shared.ice_constants import c1, p027, p055, p111, p166, p222, p333
 from cicecore.shared.ice_kinds_mod import dbl_kind
 
 
+
 def stress(uvel, vvel, strength, stress_fields, grid, shared,
            iceTmask, dyn_parameters):
     """B-grid EVP stress and the eight momentum-force combinations."""
@@ -160,9 +161,9 @@ def _cyclic_velocity_halo(velocity, bounds, ghost):
                             east, velocity[ihi + ghost + 1:]), axis=0)
 
 
-@partial(jax.jit, static_argnames=("ndte", "halo_config"))
+@partial(jax.jit, static_argnames=("ndte", "halo_config", "checkpoint_blocks"))
 def evp_subcycles(fields, strength, cdn_ocnU, grid, shared, params,
-                  dyn_params, iglob, ndte, halo_config):
+                  dyn_params, iglob, ndte, halo_config, checkpoint_blocks=False):
     """Omit a contiguous inactive row band when the fixed T and U masks allow it."""
     bounds, ghost, nx, ew, ns = halo_config
     ilo, ihi, jlo, jhi = bounds
@@ -171,7 +172,7 @@ def evp_subcycles(fields, strength, cdn_ocnU, grid, shared, params,
 
     def full_grid():
         return _evp_grid_loop(fields, strength, cdn_ocnU, grid, shared, params,
-                              dyn_params, iglob, ndte, halo_config)
+                              dyn_params, iglob, ndte, halo_config, checkpoint_blocks)
 
     if ndte < 2 or band + 2 > height or ew != "cyclic" or ns != "open":
         return full_grid()
@@ -196,7 +197,8 @@ def evp_subcycles(fields, strength, cdn_ocnU, grid, shared, params,
         updates = _evp_grid_loop(
             jax.tree.map(pack, fields), pack(strength), pack(cdn_ocnU),
             jax.tree.map(pack, grid), jax.tree.map(pack, shared), params,
-            dyn_params, iglob, ndte, ((ilo, ihi, jlo, jhi - band), ghost, nx, ew, ns))
+            dyn_params, iglob, ndte, ((ilo, ihi, jlo, jhi - band), ghost, nx, ew, ns),
+            checkpoint_blocks)
         result = {}
         for name in changed:
             initial = fields[name]
@@ -214,7 +216,7 @@ def evp_subcycles(fields, strength, cdn_ocnU, grid, shared, params,
 
 
 def _evp_grid_loop(fields, strength, cdn_ocnU, grid, shared, params,
-                   dyn_params, iglob, ndte, halo_config):
+                   dyn_params, iglob, ndte, halo_config, checkpoint_blocks=False):
     """Advance the complete supplied grid with its local physical bounds."""
     bounds, ghost, nx, ew, ns = halo_config
     halo_static = {
@@ -239,6 +241,13 @@ def _evp_grid_loop(fields, strength, cdn_ocnU, grid, shared, params,
                     updated[name], "U", "vector", halo_static, iglob)
         return updated
 
+    if checkpoint_blocks and ndte >= 16:
+        @jax.checkpoint
+        def block(_, current):
+            return jax.lax.fori_loop(0, 16, momentum_substep, current, unroll=4)
+
+        fields = jax.lax.fori_loop(0, ndte // 16, block, fields)
+        return jax.lax.fori_loop(0, ndte % 16, momentum_substep, fields)
     return jax.lax.fori_loop(0, ndte, momentum_substep, fields, unroll=4)
 
 
@@ -452,7 +461,8 @@ def _evp_bgrid(pytree, static, dt, solver="evp"):
             {name: solve_shared[name] for name in (
                 "iceTmask", "cxp", "cyp", "cxm", "cym", "DminTarea", "dxhy", "dyhx")},
             {"rhow": params["rhow"]}, dyn_params, iglob,
-            int(static["ice_dyn_shared"]["ndte"]), halo_config)
+            int(static["ice_dyn_shared"]["ndte"]), halo_config,
+            checkpoint_blocks=static["ice_dyn_shared"].get("checkpoint_blocks", False))
     # Deformations feed ridging; dyn_finish computes ocean stress from the
     # final ice velocity.
     if solver == "eap":

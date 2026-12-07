@@ -50,15 +50,34 @@ PROFILE_PICARD_STEPS = None
 COLUMN_VERIFY_STEP = None
 PICARD_BATCH_STOP = False
 THERM1_PICARD_MERGE_SNOW = True
-THERM1_ACTIVE_CAPACITY = 4096
+THERM1_ACTIVE_CAPACITY = None
+THERM1_BATCH_PERCENT = 10
+THERM1_BATCH_ALIGNMENT = 1
 THERM1_COALESCE_BACKGROUND = True
-THERM1_BACKGROUND_GROUP_SIZE = 4
+THERM1_BACKGROUND_GROUP_SIZE = None
+THERM1_THREE_SEGMENTS = False
 RADIATION_BATCH_SIZE = 0
 RADIATION_SUNLIT_BATCHES = True
 THERM2_BATCH_JIT = False
 THERM2_REBIN_GUARD = False
 RIDGE_BATCH_JIT = False
 RIDGE_BATCH_STOP = False
+
+
+def therm1_batch_layout(cells):
+    """Resolve static batch shapes from physical horizontal cells (excluding halos)."""
+    batch = THERM1_ACTIVE_CAPACITY
+    group = THERM1_BACKGROUND_GROUP_SIZE
+    if batch is None:
+        target = (cells * THERM1_BATCH_PERCENT + 99) // 100
+        alignment = THERM1_BATCH_ALIGNMENT
+        batch = min(cells, ((target + alignment - 1) // alignment) * alignment)
+        if group is None:
+            background_target = (cells + 4) // 5
+            group = (background_target + batch - 1) // batch
+    elif group is None:
+        group = 4
+    return batch, group if THERM1_COALESCE_BACKGROUND else 1
 
 
 def save_init(pytree, static):
@@ -222,11 +241,16 @@ def step_therm1(pytree, static, timing=None):
     options["picard_batch_stop"] = PICARD_BATCH_STOP and int(options["ktherm"]) == 2
     if THERM1_PICARD_MERGE_SNOW and options["picard_batch_stop"]:
         options["picard_merge_snow"] = True
-    options["therm1_active_capacity"] = THERM1_ACTIVE_CAPACITY
-    if THERM1_COALESCE_BACKGROUND and THERM1_ACTIVE_CAPACITY > 0:
+    capacity, group_size = therm1_batch_layout(number_of_cells)
+    options["therm1_active_capacity"] = capacity
+    if static.get("gradient_column_batch"):
+        options["checkpoint_columns"] = True
+    if THERM1_COALESCE_BACKGROUND and capacity > 0:
         options["therm1_coalesce_background"] = True
-        if THERM1_BACKGROUND_GROUP_SIZE != 4:
-            options["therm1_background_group_size"] = THERM1_BACKGROUND_GROUP_SIZE
+        if THERM1_THREE_SEGMENTS:
+            options["therm1_three_segments"] = True
+        if group_size != 4:
+            options["therm1_background_group_size"] = group_size
     init = static["ice_init"]
     options["debug_model_ponds_inputs"] = (
         bool(init["debug_model"]) and bool(init["debug_model_ponds_inputs"])
@@ -915,6 +939,8 @@ def step_therm2(pytree, static, timing=None):
     })
     if THERM2_REBIN_GUARD and THERM2_BATCH_JIT:
         options["therm2_rebin_guard"] = True
+    if static.get("gradient_column_batch"):
+        options["gradient_column_batch"] = static["gradient_column_batch"]
     parameters = dict(pytree["parameters"]["icepack_parameters"])
     parameters["Tmin"] = pytree["parameters"]["icepack_therm_shared"]["Tmin"]
     field_names = (
@@ -992,10 +1018,23 @@ def _therm2_columns_compiled(fields, dt, hin_max, parameters, config, fsd_inputs
     if axis_name is not None:
         options["rebin_axis_name"] = axis_name
     floe_rad_c, floe_binwidth, floe_area_c, iweld, zbgc_init_frac = fsd_inputs
-    return jax.vmap(lambda cell: icepack_step_therm2(
+    advance = jax.vmap(lambda cell: icepack_step_therm2(
         dt, hin_max, cell, layout, flags, options, parameters,
         flags.get("bio_index", ()), floe_rad_c, floe_binwidth,
-        floe_area_c, iweld, zbgc_init_frac), axis_name=axis_name)(fields)
+        floe_area_c, iweld, zbgc_init_frac), axis_name=axis_name)
+    return _advance_column_batches(advance, fields, options.get("gradient_column_batch"))
+
+
+def _advance_column_batches(advance, fields, batch_size):
+    if not batch_size:
+        return advance(fields)
+    cells = fields["aice"].shape[0]
+    groups, remainder = divmod(cells, batch_size)
+    if remainder:
+        raise ValueError("Gradient column batch must divide the number of physical cells")
+    packed = jax.tree.map(lambda x: x.reshape((groups, batch_size) + x.shape[1:]), fields)
+    out = jax.lax.map(jax.checkpoint(advance), packed)
+    return jax.tree.map(lambda x: x.reshape((cells,) + x.shape[2:]), out)
 
 
 @partial(jax.jit, static_argnames=("bounds", "counts", "internal_waves", "field_names"))
@@ -1288,6 +1327,8 @@ def step_dyn_ridge(pytree, static, timing=None):
         "rebin_static_tracers": icepack_itd.REBIN_STATIC_TRACERS,
         "ridge_batch_stop": RIDGE_BATCH_STOP,
     })
+    if static.get("gradient_column_batch"):
+        options["gradient_column_batch"] = static["gradient_column_batch"]
     parameters = dict(pytree["parameters"]["icepack_parameters"])
     parameters["Tmin"] = pytree["parameters"]["icepack_therm_shared"]["Tmin"]
     n_aero = int(flags["n_aero"]) if bool(flags["tr_aero"]) else 0
@@ -1350,9 +1391,10 @@ def _ridge_columns_compiled(fields, dt, ndtd, hin_max, parameters, config):
     if axis_name is not None:
         options["ridge_axis_name"] = axis_name
         options["rebin_axis_name"] = axis_name
-    return jax.vmap(lambda cell: icepack_step_ridge(
+    advance = jax.vmap(lambda cell: icepack_step_ridge(
         dt, ndtd, hin_max, cell, layout, flags, options, parameters,
-        flags.get("bio_index", ())), axis_name=axis_name)(fields)
+        flags.get("bio_index", ())), axis_name=axis_name)
+    return _advance_column_batches(advance, fields, options.get("gradient_column_batch"))
 
 
 @jax.profiler.annotate_function
@@ -1614,7 +1656,8 @@ def step_radiation(pytree, static):
     config = tuple((name, tuple(sorted(static[name].items()))) for name in (
         "ice_domain_size", "icepack_parameters", "icepack_tracers"))
     calendar = static["ice_calendar"]
-    column_updates, flux_updates = _step_radiation_compiled(
+    solve = _step_radiation_gradient if static.get("gradient_column_batch") else _step_radiation_compiled
+    column_updates, flux_updates = solve(
         pytree, config, calendar["dt"], calendar["yday"], calendar["msec"],
         RADIATION_BATCH_SIZE, RADIATION_SUNLIT_BATCHES)
     if RADIATION_SUNLIT_BATCHES and int(calendar["istep1"]) == COLUMN_VERIFY_STEP:
@@ -1640,11 +1683,8 @@ def step_radiation(pytree, static):
     return result
 
 
-# This executable still triggers CUDA graph replay faults on the WSL driver.
-@partial(jax.jit, static_argnames=("config", "batch_size", "sunlit_batches"),
-         compiler_options={"xla_gpu_enable_command_buffer": ""})
-def _step_radiation_compiled(pytree, config, dt, yday, msec, batch_size=0,
-                             sunlit_batches=True):
+def _step_radiation_impl(pytree, config, dt, yday, msec, batch_size=0,
+                         sunlit_batches=True, checkpoint_optics=False):
     # Include input packing and masked writeback in the cached batched executable.
     static = {name: dict(values) for name, values in config}
     static["ice_calendar"] = {"dt": dt, "yday": yday, "msec": msec}
@@ -1814,6 +1854,10 @@ def _step_radiation_compiled(pytree, config, dt, yday, msec, batch_size=0,
                     dark_options = dict(options_dEdd, radiation_skip_optics=True)
                     dark = jax.vmap(lambda *args: icepack_step_radiation_jax(
                         *args, column["swgrid"], column["igrid"], data, dark_options, params))
+                    if checkpoint_optics:
+                        dark = jax.checkpoint(dark)
+                if checkpoint_optics:
+                    advance = jax.checkpoint(advance)
                 # Keep background outputs in grid order and replace only active batches.
                 def update_batch(group, outputs):
                     positions = group * batch_size + jnp.arange(batch_size)
@@ -1830,9 +1874,9 @@ def _step_radiation_compiled(pytree, config, dt, yday, msec, batch_size=0,
                     else:
                         advanced = jax.named_call(advance, name="radiation_ice_columns")(*batch)
                     # Padded entries must not overwrite physical cell zero.
-                    targets = jnp.where(positions < size, selected, size)
+                    targets = jnp.where(positions < size, selected, positions)
                     with jax.named_scope("radiation_batch_writeback"):
-                        return tuple(value.at[targets].set(changes, mode="drop")
+                        return tuple(value.at[targets].set(changes, mode="drop", unique_indices=True)
                                      for value, changes in zip(outputs, advanced))
 
                 background = jax.named_call(empty, name="radiation_background")(*flattened)
@@ -1962,6 +2006,16 @@ def _step_radiation_compiled(pytree, config, dt, yday, msec, batch_size=0,
         {name: value for name, value in flux.items()
          if value is not state["ice_flux"][name] and value.size},
     )
+
+
+# Ordinary forward runs disable CUDA graph replay only for this executable.
+# The gradient runner sets that option for its process, including nested AD.
+_RADIATION_STATIC = ("config", "batch_size", "sunlit_batches", "checkpoint_optics")
+_step_radiation_compiled = jax.jit(
+    _step_radiation_impl, static_argnames=_RADIATION_STATIC,
+    compiler_options={"xla_gpu_enable_command_buffer": ""})
+_step_radiation_gradient = jax.jit(
+    partial(_step_radiation_impl, checkpoint_optics=True), static_argnames=_RADIATION_STATIC)
 
 
 def ocean_mixed_layer(pytree, static):

@@ -1,6 +1,0 @@
-rad_baseline1 31-60 ms 222.00683333333333 GPU {'samples': 23, 'mean_percent': 63.82608695652174, 'mean_power_w': 105.82130434782609, 'min_sm_mhz': 1995.0, 'max_sm_mhz': 1995.0} equal 241
-rad_candidate1 31-60 ms 197.17043333333334 GPU {'samples': 19, 'mean_percent': 72.52631578947368, 'mean_power_w': 112.81947368421052, 'min_sm_mhz': 1980.0, 'max_sm_mhz': 1995.0} equal 241
-rad_candidate2 31-60 ms 195.92896666666667 GPU {'samples': 18, 'mean_percent': 72.16666666666667, 'mean_power_w': 113.22555555555556, 'min_sm_mhz': 1980.0, 'max_sm_mhz': 1995.0} equal 241
-rad_baseline2 31-60 ms 197.2428 GPU {'samples': 19, 'mean_percent': 73.26315789473684, 'mean_power_w': 114.1921052631579, 'min_sm_mhz': 1980.0, 'max_sm_mhz': 1995.0} equal 241
-rad_baseline3 31-60 ms 197.64399999999998 GPU {'samples': 19, 'mean_percent': 73.26315789473684, 'mean_power_w': 112.88105263157895, 'min_sm_mhz': 1995.0, 'max_sm_mhz': 1995.0} equal 241
-rad_candidate3 31-60 ms 196.9896 GPU {'samples': 19, 'mean_percent': 71.89473684210526, 'mean_power_w': 113.04368421052631, 'min_sm_mhz': 1995.0, 'max_sm_mhz': 1995.0} equal 241

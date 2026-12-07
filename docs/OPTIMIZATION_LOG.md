@@ -35,7 +35,7 @@
 git log --oneline --grep=OPT-
 git show --stat aa67c83
 git diff 2e977df aa67c83 -- cicecore icepack configuration/scripts/run_case.py
-git ls-files cases/gx3_5day_radiation
+git ls-files cases/archive/optimization/gx3_5day_radiation
 ```
 
 提交自身的哈希可用 `git log` 查询；下一轮记录基线时引用该哈希，避免为把本轮哈希写进本轮提交而反复修改提交。
@@ -70,7 +70,7 @@ git ls-files cases/gx3_5day_radiation
 
 **OPT-001-F1，放弃：EVP 循环展开 4 → 16。** 同输入微基准约快 3.8%，但完整五天循环没有稳定收益，首次编译增加。正式源码恢复展开 4；不计作已保留加速。
 
-证据：[完整报告](../cases/gx3_5day_optimization/final/optimization_report.md)、[各次运行](../cases/gx3_5day_optimization/final/timing_report/all_runs.csv)、[EVP 放弃方案样本](../cases/gx3_5day_optimization/archive/evp_unroll_paired.json)。
+证据：[完整报告](../cases/archive/optimization/gx3_5day_optimization/final/optimization_report.md)、[各次运行](../cases/archive/optimization/gx3_5day_optimization/final/timing_report/all_runs.csv)、[EVP 放弃方案样本](../cases/archive/optimization/gx3_5day_optimization/archive/evp_unroll_paired.json)。
 
 ## OPT-002：therm1 有冰格点分批
 
@@ -98,7 +98,7 @@ git ls-files cases/gx3_5day_radiation
 
 启用 `--therm1-batch-size 4096`；默认 0。当前五天有冰格点为 1,750–1,810，密集冰覆盖、gx1 和 A800 的最佳批大小仍待测。
 
-证据：[完整报告](../cases/gx3_5day_therm1/README.md)、[逐次运行](../cases/gx3_5day_therm1/runs.csv)、[Timer 分项](../cases/gx3_5day_therm1/timers.csv)、[同输入样本](../cases/gx3_5day_therm1/snapshot_check.json)、[失败原型日志](../cases/gx3_5day_therm1/archive/failed_dual_path.runlog)。
+证据：[完整报告](../cases/archive/optimization/gx3_5day_therm1/README.md)、[逐次运行](../cases/archive/optimization/gx3_5day_therm1/runs.csv)、[Timer 分项](../cases/archive/optimization/gx3_5day_therm1/timers.csv)、[同输入样本](../cases/archive/optimization/gx3_5day_therm1/snapshot_check.json)、[失败原型日志](../cases/archive/optimization/gx3_5day_therm1/archive/failed_dual_path.runlog)。
 
 ## OPT-003：radiation 有冰类别分批
 
@@ -125,7 +125,7 @@ Delta-Eddington radiation 按当前 `aicen > puny` 对格点—类别组合稳�
 
 启用 `--radiation-batch-size 16384`；默认 0。当前五天有冰组合为 8,695–8,849 / 58,000。只验证了本轮 gx3 配置；A800、其他网格和更密集冰覆盖需实测。
 
-证据：[完整报告](../cases/gx3_5day_radiation/README.md)、[逐次运行](../cases/gx3_5day_radiation/runs.csv)、[Timer 分项](../cases/gx3_5day_radiation/timers.csv)、[同输入及边界核验](../cases/gx3_5day_radiation/snapshot_check.json)。
+证据：[完整报告](../cases/archive/optimization/gx3_5day_radiation/README.md)、[逐次运行](../cases/archive/optimization/gx3_5day_radiation/runs.csv)、[Timer 分项](../cases/archive/optimization/gx3_5day_radiation/timers.csv)、[同输入及边界核验](../cases/archive/optimization/gx3_5day_radiation/snapshot_check.json)。
 
 ## OPT-004：therm2 类别转移批次检查
 
@@ -154,7 +154,7 @@ Delta-Eddington radiation 按当前 `aicen > puny` 对格点—类别组合稳�
 
 保留为显式选项是基于数值一致、therm2 阶段收益及后两组完整循环改善。完整循环收益较小，仍有运行波动；未将其设为默认值，也未推断近思加速比例。下一轮应先在近思五天匹配对照验证这些选项；本地进一步候选可考虑 ridging，尚未实施。
 
-证据：[完整报告](../cases/gx3_5day_therm2/README.md)、[三组汇总](../cases/gx3_5day_therm2/summary.json)、[九次运行](../cases/gx3_5day_therm2/runs.csv)、[Timer 分项](../cases/gx3_5day_therm2/timers.csv)、[同输入核验](../cases/gx3_5day_therm2/snapshot_check.json)、[核验摘要](../cases/gx3_5day_therm2/verification.json)。
+证据：[完整报告](../cases/archive/optimization/gx3_5day_therm2/README.md)、[三组汇总](../cases/archive/optimization/gx3_5day_therm2/summary.json)、[九次运行](../cases/archive/optimization/gx3_5day_therm2/runs.csv)、[Timer 分项](../cases/archive/optimization/gx3_5day_therm2/timers.csv)、[同输入核验](../cases/archive/optimization/gx3_5day_therm2/snapshot_check.json)、[核验摘要](../cases/archive/optimization/gx3_5day_therm2/verification.json)。
 
 ## DIAG-001：普通时间步 GPU 利用率诊断
 
@@ -170,7 +170,7 @@ Delta-Eddington radiation 按当前 `aicen > puny` 对格点—类别组合稳�
 
 建议下一轮优先实验 therm1 循环展开和收敛检查间隔，保留逐列冻结与物理判据，再做五天数值和完整循环对照。近思须在同一 SIF、A800 资源上验证；没有承诺 GPU 利用率 90% 或本地收益可直接迁移。本诊断不占用下一轮 `OPT-005` 编号。
 
-证据：[完整报告](../cases/gx3_5day_gpu_diagnosis/README.md)、[汇总](../cases/gx3_5day_gpu_diagnosis/summary.json)、[主机阶段](../cases/gx3_5day_gpu_diagnosis/host_scopes.csv)、[设备模块](../cases/gx3_5day_gpu_diagnosis/gpu_modules.csv)、[阶段内 CUDA API](../cases/gx3_5day_gpu_diagnosis/scope_cuda_api.csv)、[时钟校验](../cases/gx3_5day_gpu_diagnosis/clock_validation.json)。
+证据：[完整报告](../cases/archive/optimization/gx3_5day_gpu_diagnosis/README.md)、[汇总](../cases/archive/optimization/gx3_5day_gpu_diagnosis/summary.json)、[主机阶段](../cases/archive/optimization/gx3_5day_gpu_diagnosis/host_scopes.csv)、[设备模块](../cases/archive/optimization/gx3_5day_gpu_diagnosis/gpu_modules.csv)、[阶段内 CUDA API](../cases/archive/optimization/gx3_5day_gpu_diagnosis/scope_cuda_api.csv)、[时钟校验](../cases/archive/optimization/gx3_5day_gpu_diagnosis/clock_validation.json)。
 
 ## OPT-005：therm1 GPU 条件与循环图
 
@@ -191,7 +191,7 @@ Delta-Eddington radiation 按当前 `aicen > puny` 对格点—类别组合稳�
 
 保留实验开关便于近思匹配验证，默认继续原路径。不能将减少同步的次数直接等同于相同比例的运行加速。下一轮再决定是否诊断真实时间步的 graph 更新和缓冲区行为，本轮不扩大优化范围。
 
-证据：[完整报告](../cases/gx3_5day_picard/README.md)、[普通运行汇总](../cases/gx3_5day_picard/summary.json)、[每次运行](../cases/gx3_5day_picard/runs.csv)、[完整阶段对比](../cases/gx3_5day_picard/stage_comparison.csv)、[回读计数](../cases/gx3_5day_picard/feedback.json)、[核验记录](../cases/gx3_5day_picard/verification.json)。源码与证据在同一个 `OPT-005:` 本地 Git 提交中，不推送 GitHub。
+证据：[完整报告](../cases/archive/optimization/gx3_5day_picard/README.md)、[普通运行汇总](../cases/archive/optimization/gx3_5day_picard/summary.json)、[每次运行](../cases/archive/optimization/gx3_5day_picard/runs.csv)、[完整阶段对比](../cases/archive/optimization/gx3_5day_picard/stage_comparison.csv)、[回读计数](../cases/archive/optimization/gx3_5day_picard/feedback.json)、[核验记录](../cases/archive/optimization/gx3_5day_picard/verification.json)。源码与证据在同一个 `OPT-005:` 本地 Git 提交中，不推送 GitHub。
 
 ## OPT-006：therm1 热传导矩阵构造
 
@@ -225,9 +225,9 @@ radiation 批次 16384、therm2 rebin guard；OPT-005 GPU 控制流关闭。
 1360 根（15.6%）需要第二次表面状态求解，均为 2 次，错误标记为零。
 该样本没有接近迭代上限的长尾，后续应优先检查状态分支与短 kernel 开销；不能外推整个实验的迭代分布。
 
-证据：[完整报告](../cases/gx3_5day_matrix/README.md)、[普通模式汇总](../cases/gx3_5day_matrix/summary.json)、
-[逐次运行](../cases/gx3_5day_matrix/runs.csv)、[阶段对比](../cases/gx3_5day_matrix/stage_comparison.csv)、
-[候选补丁](../cases/gx3_5day_matrix/candidate.patch)、[恢复记录](../cases/gx3_5day_matrix/final_state.json)。
+证据：[完整报告](../cases/archive/optimization/gx3_5day_matrix/README.md)、[普通模式汇总](../cases/archive/optimization/gx3_5day_matrix/summary.json)、
+[逐次运行](../cases/archive/optimization/gx3_5day_matrix/runs.csv)、[阶段对比](../cases/archive/optimization/gx3_5day_matrix/stage_comparison.csv)、
+[候选补丁](../cases/archive/optimization/gx3_5day_matrix/candidate.patch)、[恢复记录](../cases/archive/optimization/gx3_5day_matrix/final_state.json)。
 本轮按 `OPT-006:` 本地 Git 提交保存，不推送 GitHub。
 
 ## OPT-007：therm1 冷/融化表面求解路径合并
@@ -262,9 +262,9 @@ radiation 批次 16384、therm2 rebin guard；OPT-005 GPU 控制流关闭。
 新求解器直接用于正常 therm1 路径；此前批次等开关的默认值未变。
 本地完整循环受益是保留依据，尚未验证 A800、gx1、九十天或全模型梯度，不能外推本地速度比例。
 
-证据：[完整报告](../cases/gx3_5day_surface/README.md)、[普通模式汇总](../cases/gx3_5day_surface/summary.json)、
-[逐次运行](../cases/gx3_5day_surface/runs.csv)、[阶段对比](../cases/gx3_5day_surface/stage_comparison.csv)、
-[列求解核验](../cases/gx3_5day_surface/column_check.json)、[核验摘要](../cases/gx3_5day_surface/verification.json)。
+证据：[完整报告](../cases/archive/optimization/gx3_5day_surface/README.md)、[普通模式汇总](../cases/archive/optimization/gx3_5day_surface/summary.json)、
+[逐次运行](../cases/archive/optimization/gx3_5day_surface/runs.csv)、[阶段对比](../cases/archive/optimization/gx3_5day_surface/stage_comparison.csv)、
+[列求解核验](../cases/archive/optimization/gx3_5day_surface/column_check.json)、[核验摘要](../cases/archive/optimization/gx3_5day_surface/verification.json)。
 代码与证据随 `OPT-007:` 本地 Git 提交保存，不推送 GitHub。
 
 ## OPT-008：ridging 示踪量数组组织与类别恢复
@@ -295,9 +295,9 @@ radiation 批次 16384、therm2 rebin guard；OPT-005 GPU 控制流关闭。
 正常模型直接使用最终实现，既有批次参数默认值不变。全模型梯度、gx1、九十天和近思 A800 均未验证。
 保留依据是完整循环与数值核验；本轮不声称解决 GPU 利用率问题。
 
-证据：[完整报告](../cases/gx3_5day_ridging/README.md)、[汇总](../cases/gx3_5day_ridging/summary.json)、
-[逐次运行](../cases/gx3_5day_ridging/runs.csv)、[阶段对比](../cases/gx3_5day_ridging/stage_comparison.csv)、
-[核验摘要](../cases/gx3_5day_ridging/verification.json)、[保留记录](../cases/gx3_5day_ridging/final_state.json)。
+证据：[完整报告](../cases/archive/optimization/gx3_5day_ridging/README.md)、[汇总](../cases/archive/optimization/gx3_5day_ridging/summary.json)、
+[逐次运行](../cases/archive/optimization/gx3_5day_ridging/runs.csv)、[阶段对比](../cases/archive/optimization/gx3_5day_ridging/stage_comparison.csv)、
+[核验摘要](../cases/archive/optimization/gx3_5day_ridging/verification.json)、[保留记录](../cases/archive/optimization/gx3_5day_ridging/final_state.json)。
 代码与证据随 `OPT-008:` 本地 Git 提交保存，不推送远程。
 
 ## OPT-009：therm1 独立层更新向量化
@@ -325,9 +325,9 @@ radiation 批次 16384、therm2 rebin guard；OPT-005 GPU 控制流关闭。
 减少源码循环并未转化为完整循环收益；没有从普通模式整步 GPU 轨迹定位具体调度原因。
 恢复四个原函数，候选补丁保留；近思、gx1、九十天和全模型梯度未验证。
 
-证据：[完整报告](../cases/gx3_5day_layers/README.md)、[汇总](../cases/gx3_5day_layers/summary.json)、
-[逐次运行](../cases/gx3_5day_layers/runs.csv)、[阶段计时](../cases/gx3_5day_layers/stage_comparison.csv)、
-[候选补丁](../cases/gx3_5day_layers/candidate.patch)、[恢复记录](../cases/gx3_5day_layers/final_state.json)。
+证据：[完整报告](../cases/archive/optimization/gx3_5day_layers/README.md)、[汇总](../cases/archive/optimization/gx3_5day_layers/summary.json)、
+[逐次运行](../cases/archive/optimization/gx3_5day_layers/runs.csv)、[阶段计时](../cases/archive/optimization/gx3_5day_layers/stage_comparison.csv)、
+[候选补丁](../cases/archive/optimization/gx3_5day_layers/candidate.patch)、[恢复记录](../cases/archive/optimization/gx3_5day_layers/final_state.json)。
 本轮以 `OPT-009:` 本地 Git 提交归档，不推送远程。
 
 ## 近思待办
@@ -416,6 +416,78 @@ RTX 3060 Ti 上，第一版 `d1e8530` 的两组整步变化为 −5.96% 和 +0.8
 - **数值与采纳**。`comparison.json` 单列从 0.6.2 OPT-019 到 0.9.2 同步基线的检查，两个 0.9.2 候选再分别与该同步基线逐变量比较。运行记录保留编译、执行和输出分账、设备采样及参数。新候选的验收指标为相同配置的整步耗时与数值结果。
 
 [gx1 一键对照及回传文件](../configuration/scripts/benchmark_gpu/README.md) · [服务器环境与 SIF 构建](SERVER_RUN.md) · [列物理重放程序](../configuration/scripts/benchmark_gpu/replay_column_batches.py) · [参考的 WRF-JAX 版本](https://github.com/Tongji-AOS/WRF-JAX/tree/1.1.28)
+
+### 2026-11-27　3090 环境对照与后续基线
+
+gx1 五天两组各完成 120 步，使用同一张 RTX 3090、相同的 `ice_in`、同步 EVP、therm1 批量 4096×4 和辐射批量 16384。第 31–60 步的平均墙钟分别为 420.10 ms/步（0.6.2）和 443.76 ms/步（0.9.2）。初始 history 的 SHA-256 相同，各版本分别复现了上一轮两个 restart 的哈希。跨版本的五天末核心 restart 在零容差下有 49/54 个字段出现差异。现阶段暂归因于运行环境的整体差异；具体依赖、首个分叉阶段及源码与环境的交互作用留待定位。[文件哈希](../cases/gx1_5day_3090/gx1_5day_jax_versions_01/output_sha256.txt) · [逐字段比较](../cases/gx1_5day_3090/gx1_5day_jax_versions_01/compare_versions/report.md)
+
+后续优化以 JAX/jaxlib 0.9.2 为主，CICE 与 WRF 使用同一 Conda 环境进行验证。共享环境采用 WRF-JAX v1.1.28 的 Linux GPU 配方，其中 Python 为 3.11.15，jaxlib 使用 conda-forge 的 CUDA 12.9 构建，cuDNN 为 9.10.2.21。已完成的 3090 实验记录为 Python 3.11.18，CICE 的历史配方通过 pip 安装 CUDA 12 wheels。共享环境中的首份 gx1 五天结果将作为后续同环境优化对照，此项验证待运行。[WRF-JAX GPU 配方](https://github.com/Tongji-AOS/WRF-JAX/blob/1.1.28/environment-gpu.yml) · [3090 实际环境](../cases/gx1_5day_3090/gx1_5day_jax_versions_01/baseline092/profiles/cice.runlog.20261127-113546-937841/environment.json)
+
+共享环境沿用名称 `cice_jax092`。项目根目录的 `environment.yml` 复用上游 Linux GPU 配方中的包版本和构建号，移除上游机器的安装路径。历史结果按环境构建区分：上述 3090 运行使用旧 pip 构建，新基线使用 conda-forge CUDA 12.9 构建。
+
+## OPT-021 已归档 · therm2 阶段合并
+
+2026-11-27。RTX 3090 共享 Conda 环境的 gx1 五天基线在第 31–60 步测得 412.32 ms/步，计入强迫预读为 415.13 ms/步，整卡 GPU 利用率均值为 87.10%（10 个一秒样本）。第 3–7 步的同步细分计时中，therm2 约为 69 ms/步。单个稳定窗口提供整步基线，模块间等待的归因使用单步 GPU trace。[基线目录](../cases/gx1_5day_3090/gx1_5day_sustained_20261127_161915)
+
+WRF-JAX v1.1.28 的 `compiled_group` 将相邻的执行单元组合成一个 JIT 函数。这里把同一做法用在 therm2 内部。基线第 3–7 步输入准备为 4.23 ms、柱计算为 60.67 ms、掩码写回为 2.81 ms，均取日志中的 execution 分列。候选开关 `--therm2-fused-stage` 将三段放进同一 JIT 入口，复用原函数，日期、时间步长及物理状态作为运行时输入。入口返回各字段的更新，包括诊断和内部波高。默认沿用分段路径。候选旨在让 XLA 跨边界消除中间数组与调度开销，实际 CUDA 提交数和整步收益待测。[WRF-JAX 阶段组合实现](https://github.com/Tongji-AOS/WRF-JAX/blob/1.1.28/src/wrf_jax/trajectory.py#L2491-L2515) · [therm2 实现](../cicecore/cicedyn/general/ice_step_mod.py)
+
+同一张 3090 依次运行 split 和 fused，各自使用独立冷缓存和同一份源代码。每组 120 步，第 31–60 步采集稳定积分窗口，第 65 步采集各可执行程序的 CUDA graph、kernel、设备活动与间隙。实验实现、专用脚本及原始 comparison.json 归档在本地分支 `codex/archive-opt021-therm2-stage`，提交 `8a70f4d`。可用 `git show --stat 8a70f4d` 查看清单。
+
+2026-11-27 实测。第 31–60 步平均墙钟 418.82 → 424.98 ms/步（+1.47%），计入预读 422.80 → 428.33 ms/步。整卡 GPU 利用率 83.82% → 82.45%，各 11 个一秒样本。窗口内 physics 增加 1.30 ms/步，forcing 增加 4.31 ms/步，其中 CPU 强迫准备计时增加 3.62 ms/步。整次 compile 为 882.83 → 880.87 s，run 为 52.44 → 53.59 s，output 为 25.27 → 22.85 s。三份 NetCDF 共 241 个变量逐项精确一致，候选的三份文件 SHA-256 与上一轮稳定基线一致。
+
+第 65 步 therm2 首末设备事件跨度 65.01 → 62.33 ms，设备活动并集 62.36 → 60.84 ms，跨度内间隙 2.65 → 1.49 ms。kernel 事件 1017 → 866，主机作用域内 CUDA graph 提交 65 → 63，设备到主机回读两组均为 8 次。本次结果支持单步模块局部加速，稳态整步仍以 split 为默认。依据为一组配对运行，单步 trace 与稳态计时分属不同窗口。[3090 对照报告](../cases/gx1_5day_3090/gx1_5day_therm2_stage_20261127_170848/comparison.json)
+
+## OPT-022 · therm1 有冰批容量，已完成 gx1 五天 3090 对照
+
+2026-11-27。复核 OPT-020 的已有参数：基线每批 4096 格点、背景合并 4 批；候选每批 8192 格点、背景合并 2 批，背景组容量同为 16384。旧 pip 构建的第 61 步同输入回放中，134 个输出字段精确一致，两组有效 Picard 迭代均为 191682 次；同步中位耗时 68.19 → 51.84 ms。五天运行第 30 步 therm1 的 CUDA graph 提交 216 → 124 次，设备回读 92 → 50 次，设备间隙 36.04 → 20.66 ms；整步第 31–60 步平均 408.89 → 404.44 ms。新对照使用共享 Conda 环境，固定物理设置和同步 EVP，观察第 31–60 步连续墙钟、含预读墙钟与一秒整卡采样，第 65 步采集 trace，并核对五天输出。生产默认批容量仍为 4096。[旧环境回放](../cases/gx1_5day_3090/gx1_5day_jax092_20261127_095117/therm1_replay.json) · [一键脚本](../configuration/scripts/benchmark_gpu/gx1_therm1_batch_sustained.sh)
+
+2026-11-28。共享 Conda 环境 `cice_jax092`，JAX/jaxlib 0.9.2、CUDA 12.9 构建，单 RTX 3090。两组各完成 120 步，三份 NetCDF 共 241 个变量精确一致。第 31–60 步连续墙钟从 405.635 降至 399.693 ms/步（−1.46%），含预读从 410.557 降至 404.721 ms/步。物理从 361.71 降至 349.93 ms/步，强迫从 35.70 增至 39.79 ms/步。窗口内编译、输出、profiler 计时均为零。整卡 GPU 均值 86.90% → 90.20%，各 10 个一秒样本。
+
+第 65 步 therm1 设备跨度 98.83 → 69.36 ms，设备活动 62.41 → 46.52 ms，间隙 36.43 → 22.84 ms。主机作用域内 CUDA graph 提交 216 → 124，设备到主机回读 92 → 50。整次运行的 compile 为 972.18 → 961.97 s，run 为 51.53 → 51.58 s，output 为 16.59 → 24.03 s。证据覆盖本次 gx1 五天、同卡顺序运行的一组对照；通用默认批容量为 4096。[本轮 comparison.json](../cases/gx1_5day_3090/gx1_5day_therm1_batch/comparison.json)
+
+## OPT-023 已归档 · therm1 原网格公共更新
+
+2026-11-28。按本轮决定恢复既有分批路径，候选源码、运行脚本及两份 3090 JSON 报告保存在本地分支 `codex/archive-opt023-therm1-grid-common`（`2ca138a`）。运行脚本的实验版本可通过 `git show 2ca138a:configuration/scripts/benchmark_gpu/gx1_therm1_batch_sustained.sh` 查看。
+
+2026-11-28。基线使用有冰批容量 4096、背景四批合并。候选仅增加 `--therm1-grid-common`，默认关闭。在原网格顺序计算公共步首量，根据步首冰类别面积生成固定形状的有冰索引。每个厚度类别沿用同一组有冰格点顺序，按需收集柱输入，按 4096 求解，屏蔽尾批和当前类别无冰项。求解字段按原索引回填，随后按原类别顺序处理融池、诊断和通量。空的批段跳过。网格尺寸来自输入数组。
+
+共享 JAX 0.9.2 环境下的 gx1 五天对照已完成。第 31–60 步统计连续整步墙钟和一秒整卡利用率，第 65 步测 therm1 CUDA 提交、设备回读、设备内拷贝和活动间隙。基线第 67 步捕获 therm1 输入，整次运行分账含该次额外同步和捕获写盘。以本次 4096 基线归因，以 OPT-022 的 399.693 ms/步作为历史参照。[运行脚本](../configuration/scripts/benchmark_gpu/gx1_therm1_batch_sustained.sh)
+
+RTX 3090 实测，第 31–60 步整步 428.92 → 451.70 ms/步（+5.31%），计入预读为 433.17 → 455.46 ms/步。physics 增加 21.45 ms/步。整卡均值 74.18% → 82.17%，分别有 11、12 个样本。第 65 步 therm1 显式设备内拷贝 3500 → 30 次，1.060 → 0.172 GB，CUDA graph 提交 216 → 207 次，设备回读 92 → 140 次。设备活动时间 62.38 → 89.38 ms，间隙 38.79 → 28.18 ms，首末设备事件跨度 101.17 → 117.55 ms。全程 compile 为 1041.47 → 938.70 s，run 为 70.12 → 56.30 s，output 为 18.94 → 19.90 s；稳定窗口排除了基线特有的输入捕获。[整步及 trace 对照](../cases/gx1_5day_3090/gx1_5day_therm1_grid_common_20261128_165223/comparison.json)
+
+第 67 步同输入回放每组计时 20 次，therm1 中位数 70.39 → 93.59 ms。逐有效格点、类别及求解尝试的 Picard 次数与收敛标志一致，两组均为 194184 次有效迭代。134 个输出中 46 个出现差异，融池冰盖消融的能量比例 `ffracn` 有 171 个元素不同，最大绝对差 1.0，类别示踪量数组 `trcrn` 最大绝对差也为 1.0。五天末 restart 的冰类别面积比例 `aicen` 触发零容差检查。当前候选同时出现稳态退化和数值差异，建议沿用 OPT-022 的 gx1/3090 配置。[同输入回放明细](../cases/gx1_5day_3090/gx1_5day_therm1_grid_common_20261128_165223/therm1_same_input.json)
+
+## OPT-024 · therm1 纯背景合并 4 批与 6 批，已完成 gx1 五天 3090 配对
+
+2026-11-28。两组均使用 gx1 五天、有冰批容量 4096。脚本的 `background-6` 模式在同一张卡依次运行基线和候选，仅将背景合并批数 `--therm1-background-group-size` 从 4 调至 6，纯背景整组容量由 16384 变为 24576。以第 31–60 步连续积分墙钟和五天 history、restart 数值对照判定结果，结合一秒整卡利用率和第 65 步 therm1 trace 解释差异。两组实际参数与结果写入实验目录下的 `comparison.json`。[一键脚本](../configuration/scripts/benchmark_gpu/gx1_therm1_batch_sustained.sh)
+
+RTX 3090、JAX/jaxlib 0.9.2，两组各完成 120 步，三份 NetCDF 中的 241 个变量精确一致。第 31–60 步，连续整步墙钟从 439.236 降至 412.052 ms/步（−6.19%），含预读从 443.380 降至 414.857 ms/步。物理从 378.40 降至 364.08 ms/步，强迫从 50.30 降至 39.30 ms/步。整卡利用率均值从 77.36% 升至 84.40%（11、10 个一秒样本），中位数均为 94%。本轮强迫计时也贡献了约 11 ms/步的差额。
+
+第 65 步 therm1 设备跨度从 111.19 降至 94.39 ms，设备活动从 62.37 降至 61.38 ms，事件间隙从 48.82 降至 33.01 ms。主机作用域内 CUDA graph 提交 216 → 209 次，设备回读 92 → 91 次。整次运行 compile 为 847.81 → 906.90 s，run 为 55.23 → 51.76 s，output 为 24.03 → 18.61 s，总墙钟为 1031.63 → 1083.27 s。本次配对支持 gx1 上六批合并的稳态收益，收益幅度的重复性待验证。[本轮对照报告](../cases/gx1_5day_3090/gx1_5day_therm1_bg6_20261128_181449/comparison.json)
+
+## OPT-025 · therm1 按网格大小分三段，gx1 五天 3090 对照完成
+
+2026-11-28。候选沿用有冰列稳定排序和小批 Picard 求解。前两段各取物理网格点数的 15%，向上对齐到配置的小批容量，其余格点进入尾段。每段从本步实际有冰格点数判定处理方式：纯背景整段执行一次背景更新，有冰段沿用逐小批判断。小网格只使用非空段，末批的填充格点沿用写回掩码。gx1 在小批容量 4096 下分为 20480、20480、81920 格点。
+
+同一 RTX 3090 上顺序比较固定六批合并与 `--therm1-three-segments`。第 31–60 步连续整步墙钟为 401.30 → 421.48 ms/步（+5.03%），含预读为 404.87 → 424.26 ms/步。物理阶段增加 12.13 ms/步，强迫增加 5.84 ms/步。整卡平均利用率为 90.00% → 73.36%（10、11 个一秒样本）。全程采样显存峰值为 13052 → 13066 MiB。全程 compile 为 898.32 → 1089.08 s，run 为 51.30 → 52.98 s，output 为 18.98 → 18.01 s，总墙钟为 1073.59 → 1267.41 s。三份 NetCDF 中的 241 个变量精确一致。[一键脚本](../configuration/scripts/benchmark_gpu/gx1_therm1_batch_sustained.sh)
+
+第 65 步有冰 15760 个格点，全部进入第一段的 4 个含冰小批。第二段和尾段分别对 20480 和 81920 个纯无冰格点整段执行。therm1 的 CUDA graph 提交为 209 → 189 次，GPU 活动为 61.45 → 56.25 ms，事件间隙为 31.42 → 36.02 ms，设备跨度为 92.88 → 92.27 ms。单步 trace 显示提交减少且几乎全部设备活动时间收益被新增间隙抵消。依据本轮整步墙钟，gx1/3090 性能对照优先使用固定六批合并。[本轮对照报告](../cases/gx1_5day_3090/gx1_5day_therm1_segments_20261128_195301/comparison.json)
+
+## OPT-026 · therm1 按网格比例分批，已完成 gx1 五天 3090 配对
+
+2026-11-28。本轮采用单卡配对设计，取代原拟定的七组合枚举。基线有冰批 4096、纯无冰组 16384；候选按每个网格实际物理格点数取有冰批 10%、纯无冰组目标 20%。gx1 对应 12288、24576。两组均使用稳定排序、原有类别和垂向求解，独立冷编译缓存。观察第 31–60 步连续整步墙钟与整卡利用率、第 65 步 therm1 trace 及批次计数、全程采样显存峰值、五天逐变量对照；报告记录本次较快的有效配置。这次同时调整有冰批和纯背景组容量，结果反映整套规则的表现。[3090 对照入口](../configuration/scripts/benchmark_gpu/gx1_therm1_batch_sustained.sh) · [运行步骤](SERVER_RUN.md)
+
+2026-11-29。RTX 3090 的第 31–60 步连续整步墙钟从 399.81 降至 393.11 ms/步（−1.68%），含输入预读为 404.02 → 395.98 ms/步。物理为 358.37 → 349.63 ms/步，强迫为 33.80 → 35.33 ms/步。窗口内编译、写盘和 profiler 计时均为零。整卡平均利用率为 79.00% → 88.11%（10、9 个一秒样本），全程采样显存峰值均为 13054 MiB。五天三份 NetCDF 的 241 个变量精确一致。全程 compile 为 774.50 → 789.16 s，run 为 50.35 → 49.36 s，output 为 19.13 → 14.54 s，含初始化和冷编译的总墙钟为 944.55 → 953.85 s。
+
+第 65 步两组均有 15760 个有冰格点。百分比方案将含冰批从 4 个减至 2 个，纯无冰组从 7 个减至 4 个，整组对齐的填充槽位从 8192 减至 0。therm1 的 CUDA graph 提交为 216 → 103 次，设备回读为 92 → 47 次；GPU 活动时间为 62.41 → 53.75 ms，事件间隙为 29.67 → 18.80 ms，首末设备事件跨度为 92.08 → 72.55 ms。本次配对中较快配置为 `--therm1-batch-percent 10`。A800 和其他网格的收益待各自实测。[3090 对照报告](../cases/gx1_5day_3090/gx1_5day_therm1_percent_20261129_084624/comparison.json)
+
+2026-11-29。采纳有冰批 10%、纯无冰组目标 20% 作为模型及新 case 入口的默认规则，固定容量参数可复现历史基线。下一次验证使用近思 A800 和 `gx1_90day` 预设；实测结果待回传。[上传 SIF、提交作业和检查结果](SERVER_RUN.md)
+
+2026-11-30。近思 NVIDIA A800-SXM4-80GB（驱动 550.127.08、JAX/jaxlib 0.9.2）已完成 gx1 九十天 2160 步。最终 3 月 31 日 restart 的 `istep1=2160`，54 个数值变量的有效元素均为有限值。五类冰面积之和范围为 0 至 1.0000000000000002。默认有冰批 12288，纯无冰组 24576。整次墙钟 1308.30 s，其中编译 717.18 s、执行 440.89 s、输出 61.79 s、初始化 83.25 s。第 31–60 步连续积分 216.15 ms/步，含预读 224.38 ms/步；整卡平均 71.75%（4 个一秒样本）。去掉前 10 步、第 65 步和与编译、写盘、profiler 计时重叠的步，2144 个常规步墙钟均值 202.82 ms、中位数 194.67 ms。合并这些连续时段并各裁掉两端一秒，422 个整卡样本均值 71.48%。同规则 3090 五天实验的 31–60 步为 393.11 ms/步，此处为跨平台对照。A800 上固定批与百分比规则的配对收益仍待单独验证。[稳定窗口](../cases/gx1_90day_A800/profiles/cice.runlog.20261129-165442-141441/timing/window_summary.json)
+
+第 65 步 therm1 的 GPU 事件跨度为 87.34 ms，其中活动 32.83 ms、间隙 54.51 ms；主机作用域内有 113 次 CUDA graph 提交，设备回读 47 次。辐射设备跨度 55.70 ms，其中活动 34.35 ms、间隙 21.35 ms。单步 trace 用于诊断调度，稳态性能以独立积分窗口衡量。[第 65 步 trace 汇总](../cases/gx1_90day_A800/profiles/cice.runlog.20261129-165442-141441/dispatch_trace.json)
+
+2026-11-30。补做 A800 与 RTX 3090 的 JAX/jaxlib 0.9.2 同步数值检查。两份日志在第 24、48、72、96、120 步均记录了南北半球海冰面积和体积。第 120 步 A800 减去 3090，北、南半球冰面积分别为 −24.29、−497.06 km²，冰体积分别为 +0.006159、−0.793933 km³（相对于 3090 为 +0.000038%、−0.008634%）。3090 的该五天运行与百分比分批候选的最终 restart SHA-256 一致。同配置记录的第 65 步，两卡有冰格点总数均为 15760，第一厚度类别达到阈值的格点数 A800 为 15728、3090 为 15731。本地两份 3090 九十天 restart 对应日志均为 JAX 0.6.2；第 2160 步的同版本逐变量对照待 3090 JAX 0.9.2 同日 restart。[3090 五天日志](../cases/gx1_5day_3090/gx1_5day_sustained_20261127_161915/cice.runlog.20261127-161918-772853) · [3090 五天输出哈希](../cases/gx1_5day_3090/gx1_5day_sustained_20261127_161915/output_sha256.txt)
 
 ## 后续每轮必须补充的追踪字段
 

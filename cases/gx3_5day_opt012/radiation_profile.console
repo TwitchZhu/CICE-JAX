@@ -1,6 +1,0 @@
-2026-11-17 09:27:30.093421: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
-2026-11-17 09:27:30.331432: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
-baseline {'calls': 5, 'kernels_per_call': 576.0, 'device_transfers_per_call': 165.0, 'stream_sync_per_call': 4.0, 'note': 'Isolated warmed synchronized calls. Counts are not full-step utilization or GPU occupancy.'}
-2026-11-17 09:27:35.733045: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
-2026-11-17 09:27:35.896889: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
-candidate {'calls': 5, 'kernels_per_call': 561.0, 'device_transfers_per_call': 59.0, 'stream_sync_per_call': 4.0, 'note': 'Isolated warmed synchronized calls. Counts are not full-step utilization or GPU occupancy.'}

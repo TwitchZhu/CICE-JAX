@@ -23,12 +23,12 @@
   "gx3_qc": {
     "grid": "gx3",
     "sets": ["qc"],
-    "reference": "prod_suite / qcchk gx3 72x1 qc,qcchk,medium; namelist only, no qcchk verdict"
+    "reference": "prod_suite / qcchk gx3 72x1 qc,qcchk,medium; compare results with compare_qc.py"
   },
   "box2001": {
     "grid": "gbox80",
     "sets": ["box2001"],
-    "reference": "base_suite / restart gbox80 1x1 box2001; initial 240-step run, restart comparison pending"
+    "reference": "base_suite / restart gbox80 1x1 box2001; use restart_test.py for the 240 vs 120+120 workflow"
   },
   "boxslotcyl": {
     "grid": "gbox80",
@@ -38,6 +38,6 @@
   "gx1_qc": {
     "grid": "gx1",
     "sets": ["qc"],
-    "reference": "prod_suite / qcchk gx1 144x1 qc,qcchk,medium; namelist only, no qcchk verdict"
+    "reference": "prod_suite / qcchk gx1 144x1 qc,qcchk,medium; compare results with compare_qc.py"
   }
 }

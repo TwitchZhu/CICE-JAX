@@ -5,7 +5,7 @@ XZ: converted from F90 to Python
 
 author David A. Bailey, NCAR
 
-USE_NETCDF is the only path. MPI broadcast is one process. The unit number
+NetCDF/PIO-produced NetCDF and sequential binary input use one process. The unit number
 passed to ``read_restart_field`` is unused, matching the Fortran netCDF
 reader, which always uses the file opened by ``init_restart_read``.
 Record index 0 means the first record when a time dimension is present.
@@ -14,6 +14,7 @@ Axis 0 of a 2D field is i, the same convention as ``ice_read_global_nc``.
 
 import netCDF4
 import numpy as np
+from pathlib import Path
 
 from cicecore.cicedyn.general import ice_init
 from cicecore.cicedyn.infrastructure.comm.serial.ice_boundary import (
@@ -35,6 +36,105 @@ _dataset = None
 _filename = ""
 _write_filename = None
 _write_fields = None
+_binary_fields = None
+_binary_streams = {}
+_binary_source = ""
+_legacy_v4 = False
+
+
+def restart_filename():
+    """Return the actual opened input, including explicit ice_ic starts."""
+    if not _filename:
+        raise RuntimeError("Restart input has not been opened")
+    return _filename
+
+
+def select_restart_source(group):
+    """Select a legacy supplemental file; NetCDF keeps its shared dataset."""
+    global _binary_source
+    if _binary_fields is None:
+        return
+    _binary_source = group
+    if group in _binary_streams:
+        raise RuntimeError(f"Supplemental restart {group} has already been read")
+    from cicecore.cicedyn.infrastructure.ice_read_write import read_unformatted_record
+    source = Path(_filename)
+    stem = str(ice_init.restart_file).strip()
+    if not source.name.startswith(stem):
+        raise ValueError(f"Restart basename {source.name} does not start with {stem}")
+    path = source.with_name(stem + "." + group + source.name[len(stem):])
+    stream = open(path, "rb")
+    try:
+        header, layout = read_unformatted_record(stream)
+        if len(header) not in (20, 24, 32):
+            raise ValueError(f"Unsupported supplemental restart header in {path}")
+    except BaseException:
+        stream.close()
+        raise
+    _binary_streams[group] = (stream, layout)
+
+
+def _read_binary_core(filename):
+    """Decode CICE v4 category-major or current field-major core records."""
+    global _binary_fields, _legacy_v4
+    from cicecore.cicedyn.infrastructure.ice_read_write import read_unformatted_record
+    nx, ny = int(ice_domain_size.nx_global), int(ice_domain_size.ny_global)
+    if bool(ice_init.restart_ext):
+        nx += 2 * int(ice_domain_size.nghost)
+        ny += 2 * int(ice_domain_size.nghost)
+    ncat = int(ice_domain_size.ncat)
+    categories = ["aicen", "vicen", "vsnon", "Tsfcn"]
+    categories += [f"{stem}{k + 1:03d}" for stem, count in (
+        ("sice", ice_domain_size.nilyr), ("qice", ice_domain_size.nilyr),
+        ("qsno", ice_domain_size.nslyr)) for k in range(int(count))]
+    fields = {name: np.empty((nx, ny, ncat), dtype=dbl_kind) for name in categories}
+    with open(filename, "rb") as stream:
+        header, layout = read_unformatted_record(stream)
+        # The reference uses int32 + two float64s, with a final int32 year
+        # in current CICE. Compiler-specific integer widths are not supported.
+        if len(header) not in (20, 24):
+            raise ValueError(f"Unsupported core restart header size {len(header)}")
+        _legacy_v4 = len(header) == 20
+        if not _legacy_v4:
+            year = int(np.frombuffer(header[20:24], dtype=layout[0] + "i4")[0])
+            if not 0 <= year <= int(ice_calendar.myear_max):
+                raise ValueError("Invalid binary restart year; expected int32/float64 header layout")
+        if _legacy_v4 and str(ice_init.grid_ice).strip() != "B":
+            raise ValueError("CICE v4 core restart contains B-grid velocities only")
+        if bool(ice_init.use_restart_time):
+            ice_calendar.istep0 = int(np.frombuffer(header[:4], dtype=layout[0] + "i4")[0])
+            seconds = float(np.frombuffer(header[4:12], dtype=layout[0] + "f8")[0])
+            ice_calendar.set_date_from_timesecs(seconds)
+        order = ([(name, n) for n in range(ncat) for name in categories]
+                 if _legacy_v4 else [(name, n) for name in categories for n in range(ncat)])
+        for name, n in order:
+            raw, _ = read_unformatted_record(stream, nx * ny * 8, layout)
+            fields[name][:, :, n] = np.frombuffer(raw, dtype=layout[0] + "f8").reshape((nx, ny), order="F")
+        horizontal = ["uvel", "vvel"]
+        grid = str(ice_init.grid_ice).strip()
+        if grid == "CD":
+            horizontal += ["uvelE", "vvelE", "uvelN", "vvelN"]
+        elif grid == "C":
+            horizontal += ["uvelE", "vvelN"]
+        if not _legacy_v4 and bool(ice_init.restart_coszen):
+            horizontal.append("coszen")
+        horizontal += ["scale_factor", "swvdr", "swvdf", "swidr", "swidf", "strocnxT", "strocnyT"]
+        horizontal += [f"{stem}_{k}" for stem in ("stressp", "stressm", "stress12") for k in (1, 3, 2, 4)]
+        if grid == "CD":
+            horizontal += ["stresspT", "stressmT", "stress12T", "stresspU", "stressmU", "stress12U"]
+        elif grid == "C":
+            horizontal += ["stresspT", "stressmT", "stress12U"]
+        horizontal.append("iceumask")
+        if grid in ("C", "CD"):
+            horizontal += ["icenmask", "iceemask"]
+        if bool(ice_init.oceanmixed_ice):
+            horizontal += ["sst", "frzmlt"]
+        for name in horizontal:
+            raw, _ = read_unformatted_record(stream, nx * ny * 8, layout)
+            fields[name] = np.array(np.frombuffer(raw, dtype=layout[0] + "f8").reshape((nx, ny), order="F"), dtype=dbl_kind)
+        if stream.read(1):
+            raise ValueError("Unexpected trailing core records; check grid, layer counts and oceanmixed_ice")
+    _binary_fields = fields
 
 
 def init_restart_read(ice_ic=None):
@@ -42,7 +142,10 @@ def init_restart_read(ice_ic=None):
 
     author David A. Bailey, NCAR
     """
-    global _dataset, _filename
+    global _dataset, _filename, _legacy_v4
+
+    final_restart()
+    _legacy_v4 = False
 
     if ice_ic is not None and str(ice_ic).strip() != "":
         filename = str(ice_ic).strip()
@@ -54,8 +157,14 @@ def init_restart_read(ice_ic=None):
 
     _filename = filename
     ice_fileunits.nu_diag.write(f"Using restart dump= {filename}\n")
-    if _dataset is not None:
-        _dataset.close()
+    with open(filename, "rb") as stream:
+        signature = stream.read(8)
+    if not (signature.startswith(b"CDF") or signature == b"\x89HDF\r\n\x1a\n"):
+        _read_binary_core(filename)
+        ice_calendar.istep1 = ice_calendar.istep0
+        if str(ice_init.runid).strip() == "bering" and not _legacy_v4:
+            ice_calendar.npt = int(ice_calendar.npt) - int(ice_calendar.istep0)
+        return
     _dataset = netCDF4.Dataset(filename)
 
     # for backwards compatibility, check nyr, month, and sec as well
@@ -82,6 +191,8 @@ def query_field(vname):
 
     The unit number is unused. The open restart dataset is searched.
     """
+    if _binary_fields is not None:
+        return vname in _binary_fields if not _binary_source else True
     if _dataset is None:
         raise RuntimeError("(query_field) restart file is not open")
     return vname in _dataset.variables
@@ -107,9 +218,9 @@ def read_restart_field(
     """
     subname = "(read_restart_field)"
     _ = atype
-    if _dataset is None:
+    if _dataset is None and _binary_fields is None:
         raise RuntimeError(subname + " restart file is not open")
-    if vname not in _dataset.variables:
+    if _dataset is not None and vname not in _dataset.variables:
         raise KeyError(subname + f" ERROR: Cannot find variable {vname}")
 
     ncat = int(ice_domain_size.ncat)
@@ -122,8 +233,55 @@ def read_restart_field(
         nx = int(ice_domain_size.nx_global)
         ny = int(ice_domain_size.ny_global)
 
+    if _binary_fields is not None:
+        if _binary_source:
+            from cicecore.cicedyn.infrastructure.ice_read_write import read_unformatted_record
+            stream, layout = _binary_streams[_binary_source]
+            planes = []
+            for _ in range(int(ndim3)):
+                raw, _ = read_unformatted_record(stream, nx * ny * 8, layout)
+                planes.append(np.array(np.frombuffer(raw, dtype=layout[0] + "f8").reshape((nx, ny), order="F"), dtype=dbl_kind))
+        else:
+            data = _binary_fields[vname]
+            planes = ([data] if work.ndim == 2 else
+                      [data[:, :, n] for n in range(int(ndim3))])
+        for n, plane in enumerate(planes):
+            _scatter_one(work if work.ndim == 2 else work[:, :, n], plane,
+                         extended, field_loc, field_type)
+            if diag:
+                _write_range(plane, vname)
+        return work
+
     var = _dataset.variables[vname]
-    data = np.array(var[:], dtype=dbl_kind)
+    dims = list(var.dimensions)
+    selection = [slice(None)] * len(dims)
+    rec = 0 if int(nrec) < 1 else int(nrec) - 1
+    for axis, dim in enumerate(dims):
+        if dim.lower() in ("time", "record") or _dataset.dimensions[dim].isunlimited():
+            if rec >= var.shape[axis]:
+                raise IndexError(f"{vname}: record {rec + 1} exceeds {var.shape[axis]}")
+            selection[axis] = rec
+    data = np.array(var[tuple(selection)], dtype=dbl_kind)
+    aliases = {"nc": "ncat", "nx": "ni", "ny": "nj", "nlon": "ni", "nlat": "nj"}
+    dims = [aliases.get(dim.lower(), dim.lower()) for dim, sel in zip(dims, selection)
+            if isinstance(sel, slice)]
+    # PIO and serial NetCDF share ni/nj/ncat. Names remove the ambiguity
+    # of square grids, ncat=1, and record axes with more than one sample.
+    if "ni" in dims and "nj" in dims:
+        target = ["ni", "nj"] + (["ncat"] if work.ndim == 3 else [])
+        if sorted(dims) != sorted(target):
+            raise ValueError(f"{vname}: dimensions {dims}, expected {target}")
+        data = np.transpose(data, [dims.index(dim) for dim in target])
+        expected = (nx, ny) + ((int(ndim3),) if work.ndim == 3 else ())
+        if data.shape != expected:
+            raise ValueError(f"{vname}: shape {data.shape}, expected {expected}")
+        planes = [data] if work.ndim == 2 else [data[:, :, n] for n in range(int(ndim3))]
+        for n, plane in enumerate(planes):
+            _scatter_one(work if work.ndim == 2 else work[:, :, n], plane,
+                         extended, field_loc, field_type)
+            if diag:
+                _write_range(plane, vname)
+        return work
     # Check nrec axis size. A 4th dimension is the record.
     rec = 0 if int(nrec) < 1 else int(nrec) - 1
     if data.ndim > 3:
@@ -181,10 +339,15 @@ def final_restart():
     Fortran leaves the file open until a later ``final_restart``. Initialization
     calls this after the tracer reads so the handle is not kept for the run.
     """
-    global _dataset
+    global _dataset, _binary_fields, _binary_source
     if _dataset is not None:
         _dataset.close()
         _dataset = None
+    for stream, _ in _binary_streams.values():
+        stream.close()
+    _binary_streams.clear()
+    _binary_fields = None
+    _binary_source = ""
 
 
 def init_restart_write(filename_spec=None):

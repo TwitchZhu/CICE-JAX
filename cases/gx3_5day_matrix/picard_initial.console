@@ -1,8 +1,0 @@
-Traceback (most recent call last):
-  File "/mnt/e/Code/CICE-JAX/cases/gx3_5day_matrix/picard_distribution.py", line 32, in <module>
-    advanced, failed, warning = jax.block_until_ready(vertical.icepack_step_therm1_batch(
-  File "/home/twitch/miniconda3/envs/cice_jax/lib/python3.10/site-packages/jax/_src/profiler.py", line 354, in wrapper
-    return func(*args, **kwargs)
-  File "/mnt/e/Code/CICE-JAX/icepack/columnphysics/icepack_therm_vertical.py", line 880, in icepack_step_therm1_batch
-    dt, yday, fields, tuple(sorted(options.items())), parameters,
-AttributeError: 'tuple' object has no attribute 'items'

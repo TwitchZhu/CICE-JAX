@@ -23,7 +23,7 @@ the tripole checks. The ULAT and KMT read that weights the block
 distribution is not ported. ``init_grid2`` follows the Fortran ``grid_type`` and
 ``grid_format`` selection. Fortran computes Coriolis in
 ``init_dyn_shared``; it is computed here because this step owns the
-latitude arrays. History gridbox corners are not written.
+latitude arrays. History gridbox corners remain host-side metadata.
 ``latlongrid`` is compiled only with CESMCOUPLED, so a latlon
 ``grid_type`` uses ``rectgrid``, the same branch as a standalone build.
 """
@@ -191,6 +191,7 @@ G_HTN = None  # length of northern edge of T-cell (global ext.)
 G_HTE = None  # length of eastern edge of T-cell (global ext.)
 
 l_readCenter = False  # If anglet exist in grid file read it otherwise calculate it
+history_bounds = {}  # degrees, (vertex, physical i, physical j); not model state
 
 # Constructs the shift based on the grid
 _SHIFT = {
@@ -265,6 +266,7 @@ def init_grid1():
 
 def alloc_grid():
     """Allocate space for all variables."""
+    history_bounds.clear()
     shape = horizontal_shape()
     for name in _HORIZ:
         globals()[name] = _zero(shape)
@@ -1615,7 +1617,7 @@ def mom_grid():
     tarea, uarea, narea, earea (m^2)
     lont_bounds, latt_bounds, etc (degrees)
 
-    Latitudes in the file are degrees. History gridbox corners are not written.
+    Latitudes in the file are degrees; preserve MOM corners before conversion.
     """
     global l_readCenter
     path = ice_init.grid_file
@@ -1675,6 +1677,10 @@ def mom_grid():
         ge[:, ny] = c2 * ge[:, ny - 1] - ge[:, ny - 2]
     # distribute global array to local
     # with a global array of corner points in degrees, convert to rad and scatter to workers
+    for name, corners in (("latt_bounds", gu), ("latu_bounds", gt),
+                          ("late_bounds", gn), ("latn_bounds", ge)):
+        history_bounds[name] = np.stack((corners[:nx, :ny], corners[1:, :ny],
+                                        corners[1:, 1:], corners[:nx, 1:]))
     pi = icepack_query_parameters("pi")["pi"]
     scale = pi / c180
     # convert to rad
@@ -1741,6 +1747,10 @@ def mom_grid():
         gt[:, ny] = c2 * gt[:, ny - 1] - gt[:, ny - 2]
         ge[:, ny] = c2 * ge[:, ny - 1] - ge[:, ny - 2]
     # with a global array of corner points in degrees, convert to rad and scatter to workers
+    for name, corners in (("lont_bounds", gu), ("lonu_bounds", gt),
+                          ("lone_bounds", gn), ("lonn_bounds", ge)):
+        history_bounds[name] = np.stack((corners[:nx, :ny], corners[1:, :ny],
+                                        corners[1:, 1:], corners[:nx, 1:]))
     pi = icepack_query_parameters("pi")["pi"]
     scale = pi / c180
     # convert to rad
@@ -1818,6 +1828,44 @@ def mom_grid():
     # fin
     #-----------------------------------------------------------------
     l_readCenter = True  # we have read t quantities
+
+
+def gridbox_bounds():
+    """Port gridbox_verts/corners/edges for non-MOM history coordinates.
+
+    Edge extrapolation and longitude wrapping follow CICE, including its
+    approximate U/N/E boundary coordinates. Interior vertices use neighbors.
+    """
+    scale = icepack_query_parameters("rad_to_deg")["rad_to_deg"]
+    for prefix, lat, lon, offsets in (
+        ("t", ULAT, ULON, ((-1, -1), (0, -1), (0, 0), (-1, 0))),
+        ("u", TLAT, TLON, ((0, 0), (1, 0), (1, 1), (0, 1))),
+        ("n", ELAT, ELON, ((-1, 0), (0, 0), (0, 1), (-1, 1))),
+        ("e", NLAT, NLON, ((0, -1), (1, -1), (1, 0), (0, 0))),
+    ):
+        for kind, values in (("lat", lat), ("lon", lon)):
+            bounds = np.stack([_view(values, di, dj) * scale for di, dj in offsets])
+            if prefix == "u":
+                edges = ((1, 0, -1), (2, 1, -1), (2, 0, -1), (3, 1, -1))
+            elif prefix == "n":
+                edges = ((0, 0, 0), (2, 1, -1), (3, 1, -1), (3, 0, 0))
+            elif prefix == "e":
+                edges = ((0, 1, 0), (1, 1, 0), (1, 0, -1), (2, 0, -1))
+            else:
+                edges = ()
+            for vertex, axis, side in edges:
+                plane = np.moveaxis(bounds[vertex], axis, 0)
+                if plane.shape[0] >= 3:
+                    plane[side] = (2 * plane[1] - plane[2] if side == 0
+                                   else 2 * plane[-2] - plane[-3])
+                elif plane.shape[0] == 2:
+                    # Upstream's three-point formula is undefined on tiny grids.
+                    plane[side] = plane[1 if side == 0 else 0]
+            if kind == "lon":
+                bounds = bounds + 360.0
+                bounds = np.where(bounds > 360.0, bounds - 360.0, bounds)
+                bounds = np.where(bounds < 0.0, bounds + 360.0, bounds)
+            history_bounds[kind + prefix + "_bounds"] = bounds
 
 
 def init_grid2():
@@ -1962,8 +2010,7 @@ def init_grid2():
         if not l_readCenter:
             Tlatlon()  # get lat, lon on the T grid
         NElatlon()  # get lat, lon on the N, E grid
-        # corners for CF-compliant output
-        # History gridbox corners are not written.
+        gridbox_bounds()
 
     #-----------------------------------------------------------------
     # bathymetry

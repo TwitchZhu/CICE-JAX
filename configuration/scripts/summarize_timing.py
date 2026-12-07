@@ -11,7 +11,10 @@ parser.add_argument("log", type=Path)
 parser.add_argument("--gpu-samples", type=Path)
 parser.add_argument("--output", type=Path)
 parser.add_argument("--window", nargs=2, type=int, metavar=("FIRST", "LAST"))
+parser.add_argument("--sustained-gpu", action="store_true")
 args = parser.parse_args()
+if args.sustained_gpu and not (args.window and args.gpu_samples):
+    parser.error("Sustained GPU reporting requires a window and a telemetry file")
 if args.window and not 1 <= args.window[0] <= args.window[1]:
     parser.error("Window requires 1 <= FIRST <= LAST")
 text = args.log.read_text(encoding="utf-8")
@@ -134,7 +137,43 @@ if args.window:
         "Nested stages overlap their parents; detailed stage synchronization adds overhead.",
         "Check compilation/output/profiling overlap and sampling gaps before comparing performance.",
     ]
+    if args.sustained_gpu:
+        marker = re.findall(
+            rf"^SUSTAINED_GPU first={first} last={last} start=([\d.]+) end=([\d.]+) "
+            r"preload_seconds=([\d.]+) slabs=(\d+)$", text, re.M)
+        if len(marker) != 1:
+            parser.error("Missing or ambiguous preloaded integration interval")
+        start, end, preload = map(float, marker[0][:3])
+        # Keep the device's utilization lookback inside the integration window.
+        # Both ends retain the same conservative one-second guard as normal runs.
+        inside = [(t, v) for t, v in samples if start + 1 <= t <= end - 1]
+        excluded = sorted({phase for phase, a, b in phases
+                           if phase != "run" and a < end and b > start})
+        issues = []
+        if excluded:
+            issues.append(f"overlapping phases: {', '.join(excluded)}")
+        if not inside:
+            issues.append("no interior GPU samples")
+        stamps = [start + 1, *(t for t, _ in inside), end - 1]
+        max_gap = max(b - a for a, b in zip(stamps, stamps[1:]))
+        if max_gap > 2.1 or any(not 0 <= v <= 100 for _, v in inside):
+            issues.append("incomplete or invalid one-second GPU telemetry")
+        duration = end - start
+        sustained = dict(status="unavailable" if issues else "measured", issues=issues,
+                         sample_period_ms=1000, edge_trim_seconds=1, samples=len(inside),
+                         max_sample_gap_seconds=max_gap, start_monotonic=start, end_monotonic=end,
+                         mean_gpu_percent=statistics.mean(v for _, v in inside) if not issues else None,
+                         mean_wall_ms=duration * 1000 / len(selected), preload_seconds=preload,
+                         wall_with_preload_ms=(duration + preload) * 1000 / len(selected),
+                         preloaded_field_records=int(marker[0][3]))
+        window_summary["sustained_integration"] = sustained
     (output / "window_summary.json").write_text(json.dumps(window_summary, indent=2), encoding="utf-8")
+    if args.sustained_gpu:
+        if issues:
+            parser.error("Sustained GPU baseline unavailable: " + ", ".join(issues))
+        print(f"Sustained integration steps {first}-{last}: {sustained['mean_gpu_percent']:.2f}% GPU, "
+              f"{len(inside)} samples, {sustained['mean_wall_ms']:.3f} ms/step; "
+              f"including input preload {sustained['wall_with_preload_ms']:.3f} ms/step")
     print(f"Steps {first}-{last}: wall mean {statistics.mean(walls):.3f} ms; "
           f"GPU mean {window_summary['gpu']['mean_percent']}%; samples {len(values)}")
 print(f"Exported {len(steps)} steps and {len(stages)} stage calls to {output}")

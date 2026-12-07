@@ -1,4 +1,0 @@
-Traceback (most recent call last):
-  File "/mnt/e/Code/CICE-JAX/cases/gx3_5day_opt013/check_stress.py", line 16, in <module>
-    import f90nml
-ModuleNotFoundError: No module named 'f90nml'

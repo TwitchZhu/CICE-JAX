@@ -1,6 +1,0 @@
-2026-11-17 13:59:50.891455: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
-2026-11-17 13:59:51.166763: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
-baseline {'calls': 10, 'kernels_per_call': 929.0, 'kernel_union_ms_per_call': 23.76684989999972, 'transfers_per_call': {'MemcpyD2D': 1.0}, 'compiler_memory_bytes': {'argument_size_in_bytes': 14058080, 'output_size_in_bytes': 13107261, 'alias_size_in_bytes': 0, 'temp_size_in_bytes': 602474432}, 'note': 'Compiler storage estimate is not measured memory traffic or SM occupancy.'}
-2026-11-17 13:59:56.998629: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
-2026-11-17 13:59:57.167713: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
-candidate {'calls': 10, 'kernels_per_call': 571.0, 'kernel_union_ms_per_call': 13.965510499999981, 'transfers_per_call': {}, 'compiler_memory_bytes': {'argument_size_in_bytes': 14058080, 'output_size_in_bytes': 13107261, 'alias_size_in_bytes': 0, 'temp_size_in_bytes': 178319600}, 'note': 'Compiler storage estimate is not measured memory traffic or SM occupancy.'}

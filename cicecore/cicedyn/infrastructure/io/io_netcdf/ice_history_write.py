@@ -86,6 +86,9 @@ def ice_write_hist(ns, histrest=False, timing=None):
         nc.createDimension("ni", nx)
         nc.createDimension("nj", ny)
         nc.createDimension("time", None)
+        write_bounds = grid_flags.get("bounds", True) or freq == "g"
+        if write_bounds:
+            nc.createDimension("nvertices", 4)
 
         # do not write time axis on grid output file
         if freq != "g":
@@ -138,6 +141,20 @@ def ice_write_hist(ns, histrest=False, timing=None):
         ):
             if grid_flags.get(name.lower(), True) or freq == "g":
                 pending[name] = _coord(nc, name, long_name, units, values, ilo, ihi, jlo, jhi, rad_to_deg, precision, timing)
+                if write_bounds:
+                    nc.variables[name].bounds = name[1:].lower() + name[0].lower() + "_bounds"
+
+        if write_bounds:
+            for grid_name in ("t", "u", "n", "e"):
+                for kind, units in (("lon", "degrees_east"), ("lat", "degrees_north")):
+                    name = kind + grid_name + "_bounds"
+                    values = np.asarray(ice_grid.history_bounds[name], dtype=precision)
+                    if values.shape != (4, nx, ny):
+                        raise ValueError(f"{name}: invalid bounds shape {values.shape}")
+                    var = nc.createVariable(name, precision, ("nj", "ni", "nvertices"))
+                    var.units = units
+                    var.long_name = f"{'longitude' if kind == 'lon' else 'latitude'} of gridbox corners for {grid_name.upper()} points"
+                    pending[name] = np.transpose(values, (2, 1, 0))
 
         for name, long_name, units, coordinates, values in (
             ("tmask", "mask of T grid cells, 0 = land, 1 = ocean", "1", "TLON TLAT", ice_grid.hm),

@@ -1,3 +1,0 @@
-2026-11-12 16:37:00.195600: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
-2026-11-12 16:37:00.212738: E external/xla/xla/python/profiler/internal/python_hooks.cc:412] Can't import tensorflow.python.profiler.trace
-JAX capture probe completed

@@ -126,8 +126,11 @@ def compute_ponds_lvl(dt, rfrac, meltt, melts, frain, Tair, fsurfn,
         apondn_existing > puny,
         volpn / jnp.where(apondn_existing > c0,
                           apondn_existing * aicen_safe, c1), c0)
-    apondn_new = jnp.minimum(
-        jnp.sqrt(jnp.maximum(volpn / (pndaspect * aicen_safe), c0)), alvl_tmp)
+    scaled_volume = volpn / (pndaspect * aicen_safe)
+    dry = scaled_volume <= c0
+    # A dry depression has zero area and uses the closed branch's zero tangent.
+    new_area = jnp.where(dry, c0, jnp.sqrt(jnp.where(dry, c1, scaled_volume)))
+    apondn_new = jnp.minimum(new_area, alvl_tmp)
     hpondn_new = pndaspect * apondn_new
     apondn = jnp.where(existing, apondn_existing,
                        jnp.where(can_create, apondn_new, c0))

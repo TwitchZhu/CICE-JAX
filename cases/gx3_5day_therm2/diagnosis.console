@@ -1,6 +1,0 @@
-itd first 2.9083110420033336
-new_ice first 4.292943483000272
-lateral_melt first 0.705615744998795
-cleanup first 14.171083057997748
-{"itd": 5.158343003131449, "new_ice": 8.132736002153251, "lateral_melt": 0.7417564993374981, "cleanup": 19.563394504075404}
-Separate-stage numerical differences: [{'leaf': 6, 'max_abs': 2.117582368135751e-22}, {'leaf': 21, 'max_abs': 4.336808689942018e-19}, {'leaf': 22, 'max_abs': 5.421010862427522e-19}, {'leaf': 23, 'max_abs': 1.0842021724855044e-19}, {'leaf': 26, 'max_abs': 4.235164736271502e-22}, {'leaf': 32, 'max_abs': 1.4901161193847656e-07}, {'leaf': 33, 'max_abs': 1.3877787807814457e-17}]

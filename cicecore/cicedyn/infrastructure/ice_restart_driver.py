@@ -6,9 +6,9 @@ XZ: converted from F90 to Python
 authors Elizabeth C. Hunke, LANL
         William H. Lipscomb, LANL
 
-``restartfile`` reads and ``dumpfile`` writes the NetCDF restart.
-The v4 binary reader ``restartfile_v4`` is commented out in
-``init_restart`` and is not ported. ``direct_adjust_aice`` runs when
+``restartfile`` accepts NetCDF (including PIO output) and CICE sequential
+binary restarts, detecting the v4 core record order from its header.
+``dumpfile`` writes NetCDF. ``direct_adjust_aice`` runs when
 ``restart_mod`` requests a concentration adjustment and then calls the
 initialization path through ``cleanup_itd``.
 One grid, no block index.
@@ -208,7 +208,7 @@ def restartfile(ice_ic=None):
     # radiation fields
     #-----------------------------------------------------------------
     nu.write("radiation fields\n")
-    if bool(ice_init.restart_coszen):
+    if bool(ice_init.restart_coszen) and not ice_restart._legacy_v4:
         _horiz(ice_flux.coszen, "coszen", diag, None, None)
     _horiz(ice_flux.scale_factor, "scale_factor", diag, center, scalar)
     _horiz(ice_flux.swvdr, "swvdr", diag, center, scalar)

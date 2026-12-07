@@ -22,24 +22,35 @@ parser.add_argument("--verify-column-step", type=int,
                     help="Compare sunlit radiation batching with the original batching on one step.")
 parser.add_argument("--gpu-sample", action="store_true",
                     help="Sample the GPU selected by CUDA_VISIBLE_DEVICES every 200 ms.")
+parser.add_argument("--sustained-gpu", action="store_true",
+                    help="Sample every second in a preloaded, output-free integration window.")
 parser.add_argument("--timing-window", nargs=2, type=int, default=(31, 60), metavar=("FIRST", "LAST"),
                     help="Window for the sampled-run summary; default: 31 60.")
 parser.add_argument("--detailed-timing-window", nargs=2, type=int, metavar=("FIRST", "LAST"),
                     help="Synchronize physics stages only in this window, in addition to steps 1-7.")
+parser.add_argument("--wave-seed", type=int,
+                    help="Explicit random-wave seed; required when random wave fracture is enabled.")
 parser.add_argument("--detailed-timing", action="store_true",
                     help="Synchronize and measure every physics stage on all steps; adds timing overhead.")
 parser.add_argument("--async-evp-timing", action="store_true",
                     help="Skip standalone EVP timing outside detailed physics steps; retain the physics end barrier.")
-parser.add_argument("--therm1-batch-size", type=int, default=4096,
-                    help="Active-cell therm1 batch size (default: 4096); 0 uses the full-grid solver.")
+batch_rule = parser.add_mutually_exclusive_group()
+batch_rule.add_argument("--therm1-batch-size", type=int,
+                        help="Override the grid-derived therm1 batch capacity; 0 uses the full grid.")
+batch_rule.add_argument("--therm1-batch-percent", type=int,
+                        help="Percent of physical horizontal cells per therm1 batch (default: 10).")
+parser.add_argument("--therm1-batch-alignment", type=int, choices=(1, 4096), default=1,
+                    help="Round percentage-based capacity up to this multiple, capped at the grid size.")
 parser.add_argument("--therm1-picard-merge-snow", action=argparse.BooleanOptionalAction,
                     default=True,
                     help="Share Picard batch checks across snowy and bare ice columns (default: enabled).")
 parser.add_argument("--therm1-coalesce-background", action=argparse.BooleanOptionalAction,
                     default=None,
                     help="Group ice-free therm1 batches; enabled by default with active batching.")
-parser.add_argument("--therm1-background-group-size", type=int, default=4,
-                    help="Maximum number of ice-free therm1 batches to combine (default: 4).")
+parser.add_argument("--therm1-background-group-size", type=int,
+                    help="Override the number of ice-free batches per group (automatic target: 20%% of the grid).")
+parser.add_argument("--therm1-three-segments", action="store_true",
+                    help="Replace fixed background groups with two batch-aligned 15% segments and the remainder.")
 parser.add_argument("--radiation-batch-size", type=int, default=0,
                     help="Active-category radiation batch size; 0 uses the full-grid solver.")
 parser.add_argument("--radiation-sunlit-batches", action=argparse.BooleanOptionalAction, default=True,
@@ -49,6 +60,12 @@ parser.add_argument("--therm2-rebin-guard", action="store_true",
 parser.add_argument("--disable-cuda-command-buffer", action="store_true",
                     help="Compatibility fallback; disable CUDA command buffers globally.")
 args = parser.parse_args()
+if args.sustained_gpu:
+    args.gpu_sample = True
+    if args.timing_window[0] <= 7 or args.verify_column_step or args.detailed_timing or args.detailed_timing_window:
+        parser.error("Use a post-warmup window after step 7 with ordinary timing for --sustained-gpu")
+    if args.profile and args.profile_steps[0] <= args.timing_window[1]:
+        parser.error("Start the GPU trace after the sustained integration window")
 for window in (args.timing_window, args.detailed_timing_window, args.profile_steps):
     if window is not None and not 1 <= window[0] <= window[1]:
         parser.error("Timing windows require 1 <= FIRST <= LAST")
@@ -58,14 +75,22 @@ if args.dispatch_diagnostics and (not args.profile or args.profile_steps[0] != a
     parser.error("--dispatch-diagnostics requires --profile and a single trace step")
 if args.verify_column_step is not None and args.verify_column_step < 1:
     parser.error("--verify-column-step must be positive")
-if args.therm1_batch_size < 0:
+if args.therm1_batch_size is None and args.therm1_batch_percent is None:
+    args.therm1_batch_percent = 10
+if args.therm1_batch_percent is not None and not 1 <= args.therm1_batch_percent <= 100:
+    parser.error("--therm1-batch-percent requires 1 to 100")
+if args.therm1_batch_size is not None and args.therm1_batch_alignment != 1:
+    parser.error("--therm1-batch-alignment applies to percentage-based batches")
+if args.therm1_batch_size is not None and args.therm1_batch_size < 0:
     parser.error("--therm1-batch-size must be nonnegative")
-if args.therm1_background_group_size < 1:
+if args.therm1_background_group_size is not None and args.therm1_background_group_size < 1:
     parser.error("--therm1-background-group-size must be positive")
 if args.therm1_coalesce_background is None:
-    args.therm1_coalesce_background = args.therm1_batch_size > 0
+    args.therm1_coalesce_background = args.therm1_batch_size != 0
 if args.therm1_coalesce_background and args.therm1_batch_size == 0:
     parser.error("--therm1-coalesce-background requires a positive --therm1-batch-size")
+if args.therm1_three_segments and not args.therm1_coalesce_background:
+    parser.error("--therm1-three-segments requires active batching and background coalescing")
 if args.radiation_batch_size < 0:
     parser.error("--radiation-batch-size must be nonnegative")
 
@@ -155,8 +180,11 @@ ice_step_mod.COLUMN_VERIFY_STEP = args.verify_column_step
 ice_step_mod.PICARD_BATCH_STOP = PICARD_BATCH_STOP
 ice_step_mod.THERM1_PICARD_MERGE_SNOW = args.therm1_picard_merge_snow
 ice_step_mod.THERM1_ACTIVE_CAPACITY = args.therm1_batch_size
+ice_step_mod.THERM1_BATCH_PERCENT = args.therm1_batch_percent
+ice_step_mod.THERM1_BATCH_ALIGNMENT = args.therm1_batch_alignment
 ice_step_mod.THERM1_COALESCE_BACKGROUND = args.therm1_coalesce_background
 ice_step_mod.THERM1_BACKGROUND_GROUP_SIZE = args.therm1_background_group_size
+ice_step_mod.THERM1_THREE_SEGMENTS = args.therm1_three_segments
 ice_step_mod.RADIATION_BATCH_SIZE = args.radiation_batch_size
 ice_step_mod.RADIATION_SUNLIT_BATCHES = args.radiation_sunlit_batches
 ice_step_mod.THERM2_BATCH_JIT = THERM2_BATCH_JIT
@@ -171,10 +199,11 @@ monitor = None
 sample_errors = []
 if args.gpu_sample:
     sampling_dir = Path("profiles") / log_path.name
+    sample_period_ms = 1000 if args.sustained_gpu else 200
     sampling_dir.mkdir(parents=True, exist_ok=False)
     (sampling_dir / "environment.json").write_text(json.dumps(dict(
         gpu=gpu_info, python=sys.version, jax=jax.__version__, jaxlib=jaxlib.__version__,
-        options=vars(args), sample_period_ms=200,
+        options=vars(args), sample_period_ms=sample_period_ms,
         environment={key: os.environ.get(key) for key in (
             "CUDA_VISIBLE_DEVICES", "XLA_FLAGS", "XLA_PYTHON_CLIENT_PREALLOCATE",
             "OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS")}
@@ -183,9 +212,9 @@ if args.gpu_sample:
     sample_stderr = (sampling_dir / "gpu.stderr").open("w", encoding="utf-8")
     try:
         monitor = subprocess.Popen([
-            "nvidia-smi", "-i", gpu_uuid,
+            *(["stdbuf", "-oL"] if args.sustained_gpu else []), "nvidia-smi", "-i", gpu_uuid,
             "--query-gpu=timestamp,utilization.gpu,utilization.memory,memory.used,power.draw,clocks.sm,temperature.gpu",
-            "--format=csv,nounits", "-lms", "200"
+            "--format=csv,nounits", "-lms", str(sample_period_ms)
         ], stdout=subprocess.PIPE, stderr=sample_stderr, text=True)
     except BaseException:
         sample_file.close()
@@ -215,9 +244,15 @@ with log_path.open("w", encoding="utf-8") as log:
             print("JAX x64:", jax.config.x64_enabled)
             print("Picard iteration statistics:", ice_step_mod.PROFILE_PICARD_STEPS)
             print("Column same-input verification step:", args.verify_column_step)
-            print("Therm1 active-cell batch size (0=full grid):", args.therm1_batch_size)
+            if args.therm1_batch_percent is not None:
+                print("Therm1 batch percent and alignment:", args.therm1_batch_percent, args.therm1_batch_alignment)
+            else:
+                print("Therm1 active-cell batch size (0=full grid):", args.therm1_batch_size)
             print("Therm1 coalesced background batches:", args.therm1_coalesce_background)
-            print("Therm1 background group size:", args.therm1_background_group_size)
+            if args.therm1_three_segments:
+                print("Therm1 background layout: two batch-aligned 15% segments and the remainder")
+            elif args.therm1_background_group_size is not None:
+                print("Therm1 background group size:", args.therm1_background_group_size)
             print("Radiation active-category batch size (0=full grid):", args.radiation_batch_size)
             print("Radiation sunlit optical batches:", args.radiation_sunlit_batches)
             print("Picard batch convergence guard:", PICARD_BATCH_STOP,
@@ -237,10 +272,12 @@ with log_path.open("w", encoding="utf-8") as log:
                          "CUDA_VISIBLE_DEVICES", "NVIDIA_TF32_OVERRIDE"):
                 print(f"{name}={os.environ.get(name, '<unset>')}")
             print("Input namelist:\n" + Path("ice_in").read_text(encoding="utf-8"), flush=True)
-            icemodel(profile_dir=profile_dir, profile_steps=PROFILE_STEPS,
+            print(f"Random-wave seed: {args.wave_seed}", flush=True)
+            icemodel(wave_seed=args.wave_seed, profile_dir=profile_dir, profile_steps=PROFILE_STEPS,
                      detailed_physics_steps=DETAILED_PHYSICS_STEPS,
                      dispatch_diagnostics=args.dispatch_diagnostics,
-                     async_evp_timing=args.async_evp_timing)
+                     async_evp_timing=args.async_evp_timing,
+                     sustained_gpu_window=args.timing_window if args.sustained_gpu else None)
             jax.effects_barrier()
             print(f"Final calendar: istep1={ice_calendar.istep1}, npt={ice_calendar.npt}", flush=True)
     except BaseException:
@@ -263,5 +300,6 @@ if args.gpu_sample:
     subprocess.run([
         sys.executable, str(source / "configuration/scripts/summarize_timing.py"), str(log_path),
         "--gpu-samples", str(sampling_dir / "gpu.csv"), "--output", str(sampling_dir / "timing"),
-        "--window", str(args.timing_window[0]), str(args.timing_window[1])
+        "--window", str(args.timing_window[0]), str(args.timing_window[1]),
+        *(["--sustained-gpu"] if args.sustained_gpu else [])
     ], check=True)

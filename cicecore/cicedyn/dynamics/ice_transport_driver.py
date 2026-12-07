@@ -374,7 +374,8 @@ def transport_remap(pytree, static, dt):
         int(static["icepack_tracers"]["nt_qsno"]), int(sizes["nslyr"]),
         tuple(int(value) for value in tracer_type),
         tuple(int(value) for value in depend),
-        tuple(bool(value) for value in has_dependents))
+        tuple(bool(value) for value in has_dependents),
+        checkpoint_categories=static.get("checkpoint_remap_categories", False))
     ice.update(advanced)
     status["remap_failed"] = status["remap_failed"] | failed
     status["remap_conservation_failed"] = status["remap_conservation_failed"] | conserv_failed
@@ -387,10 +388,10 @@ def transport_remap(pytree, static, dt):
 
 @partial(jax.jit, static_argnames=(
     "halo_config", "grid_ice", "conserv_check", "nt_qsno", "nslyr",
-    "types", "parents", "dependent"))
+    "types", "parents", "dependent", "checkpoint_categories"))
 def _transport_remap(ice, grid, parameters, iglob, dt, halo_config,
                      grid_ice, conserv_check, nt_qsno, nslyr,
-                     types, parents, dependent):
+                     types, parents, dependent, checkpoint_categories=False):
     """Compile the complete remap with fixed layout and dynamic model arrays."""
     ice = dict(ice)
     puny = parameters["puny"]
@@ -423,14 +424,22 @@ def _transport_remap(ice, grid, parameters, iglob, dt, halo_config,
         dpx = ice_halo_update_jax(dpx, "U", "vector", static, iglob)
         dpy = ice_halo_update_jax(dpy, "U", "vector", static, iglob)
 
-    # Categories are independent. Each device tracer loop processes all ice
-    # categories together, while open water has no tracer state.
+    def map_categories(function, *fields):
+        if not checkpoint_categories:
+            return jax.vmap(function, in_axes=-1, out_axes=-1)(*fields)
+        # Each category keeps its full tracer dependency chain. Replay just one
+        # category's stage in the transpose, including derivatives of shared geometry.
+        inputs = tuple(jnp.moveaxis(field, -1, 0) for field in fields)
+        body = jax.checkpoint(lambda args: function(*args), prevent_cse=False)
+        outputs = jax.lax.map(body, inputs)
+        return tuple(jnp.moveaxis(field, 0, -1) for field in outputs)
+
     water_center, water_x, water_y, _, _, _ = ice_transport_remap.construct_fields(
         mm[..., 0], None, grid["hm"], types, parents, dependent, puny, bounds, nghost)
-    mc, mx, my, tracer_center, tracer_x, tracer_y = jax.vmap(
+    mc, mx, my, tracer_center, tracer_x, tracer_y = map_categories(
         lambda mass, tracers: ice_transport_remap.construct_fields(
             mass, tracers, grid["hm"], types, parents, dependent, puny, bounds, nghost),
-        in_axes=(-1, -1), out_axes=-1)(mm[..., 1:], trm)
+        mm[..., 1:], trm)
     mass_center = jnp.concatenate((water_center[..., None], mc), axis=-1)
     mass_x = jnp.concatenate((water_x[..., None], mx), axis=-1)
     mass_y = jnp.concatenate((water_y[..., None], my), axis=-1)
@@ -475,18 +484,15 @@ def _transport_remap(ice, grid, parameters, iglob, dt, halo_config,
     water_mass, _, water_failed = ice_transport_remap.update_fields(
         mm[..., 0], None, water_east, water_north, None, None,
         grid["tarear"], types, parents, bounds, puny)
-    integrate = jax.vmap(
-        lambda mc, mx, my, tc, tx, ty, geometry: ice_transport_remap.transport_integrals(
-            mc, mx, my, tc, tx, ty, geometry, types, parents),
-        in_axes=(-1, -1, -1, -1, -1, -1, None), out_axes=-1)
-    me, te = integrate(mass_center[..., 1:], mass_x[..., 1:], mass_y[..., 1:],
-                       tracer_center, tracer_x, tracer_y, east)
-    mn, tn = integrate(mass_center[..., 1:], mass_x[..., 1:], mass_y[..., 1:],
-                       tracer_center, tracer_x, tracer_y, north)
-    new_mass, new_trm, category_failed = jax.vmap(
+    coefficients = (mass_center[..., 1:], mass_x[..., 1:], mass_y[..., 1:],
+                    tracer_center, tracer_x, tracer_y)
+    integral = partial(ice_transport_remap.transport_integrals, tracer_type=types, depend=parents)
+    me, te = map_categories(partial(integral, geometry=east), *coefficients)
+    mn, tn = map_categories(partial(integral, geometry=north), *coefficients)
+    new_mass, new_trm, category_failed = map_categories(
         lambda mass, tracers, me, mn, te, tn: ice_transport_remap.update_fields(
             mass, tracers, me, mn, te, tn, grid["tarear"], types, parents, bounds, puny),
-        in_axes=(-1, -1, -1, -1, -1, -1), out_axes=-1)(mm[..., 1:], trm, me, mn, te, tn)
+        mm[..., 1:], trm, me, mn, te, tn)
     new_mm = jnp.concatenate((water_mass[..., None], new_mass), axis=-1)
     failures.extend((water_failed, jnp.any(category_failed, axis=-1)))
 

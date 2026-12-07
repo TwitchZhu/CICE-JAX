@@ -1,9 +1,0 @@
-{
-  "decision": "retained in model",
-  "baseline_commit": "1185003",
-  "candidate_source_sha256": "7a07be34a67ac37e4cfe93cb33727285fa85a824b37dd38accbec750d38226eb",
-  "final_source_sha256": "7a07be34a67ac37e4cfe93cb33727285fa85a824b37dd38accbec750d38226eb",
-  "candidate_patch_sha256": "3fe4dbd30fba18fad9fe99d62447e847c8ce10340fbb38287df74d4b0e2e50ad",
-  "generated_launchers_removed": true,
-  "pushed": false
-}

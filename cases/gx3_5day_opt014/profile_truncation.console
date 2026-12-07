@@ -1,5 +1,0 @@
-Step metadata [('physics_step', {'step_num': '31'}), ('physics_step', {'step_num': '32'}), ('physics_step', {'step_num': '33'}), ('physics_step', {'step_num': '34'}), ('physics_step', {'step_num': '35'}), ('physics_step', {'step_num': '36'}), ('physics_step', {'step_num': '37'}), ('physics_step', {'step_num': '38'}), ('physics_step', {'step_num': '39'}), ('physics_step', {'step_num': '40'}), ('physics_step', {'step_num': '41'}), ('physics_step', {'step_num': '42'}), ('physics_step', {'step_num': '43'}), ('physics_step', {'step_num': '44'})]
-Traceback (most recent call last):
-  File "/mnt/e/Code/CICE-JAX/cases/gx3_5day_opt014/inspect_profile.py", line 23, in <module>
-    assert len(selected_steps)==30, len(selected_steps)
-AssertionError: 14

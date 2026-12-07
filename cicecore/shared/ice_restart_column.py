@@ -8,8 +8,8 @@ author: Elizabeth C. Hunke, LANL
 2014: Moved subroutines from column package modules
 
 Read paths are used by ``init_restart``. Write paths are used by the time
-loop's restart dump. The non-BGC and BGC tracers share the same netCDF
-dataset. The Fortran unit number is unused for netCDF.
+loop's restart dump. NetCDF tracers share one dataset; binary input selects
+the corresponding supplemental file. Output remains NetCDF.
 """
 
 import numpy as np
@@ -280,6 +280,7 @@ def read_restart_age():
     author Elizabeth C. Hunke, LANL
     """
     subname = "(read_restart_age)"
+    ice_restart.select_restart_source("iage")
     nt_iage = int(icepack_tracers.nt_iage)
     ice_fileunits.nu_diag.write(f" {subname} min/max age (s)\n")
     _cat(ice_state.trcrn[:, :, nt_iage, :], "iage")
@@ -291,6 +292,7 @@ def read_restart_FY():
     author Elizabeth C. Hunke, LANL
     """
     subname = "(read_restart_FY)"
+    ice_restart.select_restart_source("FY")
     nt_FY = int(icepack_tracers.nt_FY)
     nu = ice_fileunits.nu_diag
     nu.write(f" {subname} min/max first-year ice area\n")
@@ -305,6 +307,7 @@ def read_restart_lvl():
     author Elizabeth C. Hunke, LANL
     """
     subname = "(read_restart_lvl)"
+    ice_restart.select_restart_source("lvl")
     ice_fileunits.nu_diag.write(f" {subname} min/max level ice area, volume\n")
     _cat(ice_state.trcrn[:, :, int(icepack_tracers.nt_alvl), :], "alvl")
     _cat(ice_state.trcrn[:, :, int(icepack_tracers.nt_vlvl), :], "vlvl")
@@ -316,6 +319,7 @@ def read_restart_pond_lvl():
     author Elizabeth C. Hunke, LANL
     """
     subname = "(read_restart_pond_lvl)"
+    ice_restart.select_restart_source("pond_lvl")
     ice_fileunits.nu_diag.write(f" {subname} min/max level-ice ponds\n")
     _pond_tracers()
     _horiz(ice_flux.fsnow, "fsnow")
@@ -329,6 +333,7 @@ def read_restart_pond_topo():
     author Elizabeth C. Hunke, LANL
     """
     subname = "(read_restart_pond_topo)"
+    ice_restart.select_restart_source("pond_topo")
     ice_fileunits.nu_diag.write(f" {subname} min/max topo ponds\n")
     _pond_tracers()
 
@@ -339,6 +344,8 @@ def read_restart_pond_sealvl():
     author Elizabeth C. Hunke, LANL
     """
     subname = "(read_restart_pond_sealvl)"
+    # Sea-level ponds use the same saved fields as level-ice ponds.
+    ice_restart.select_restart_source("pond_lvl")
     ice_fileunits.nu_diag.write(f" {subname} min/max sealvl ponds\n")
     _pond_tracers()
     _horiz(ice_flux.fsnow, "fsnow")
@@ -352,6 +359,7 @@ def read_restart_snow():
     author Elizabeth C. Hunke, LANL
     """
     subname = "(read_restart_snow)"
+    ice_restart.select_restart_source("snow")
     ice_fileunits.nu_diag.write(f" {subname} min/max snow tracers\n")
     nt_smice = int(icepack_tracers.nt_smice)
     nt_smliq = int(icepack_tracers.nt_smliq)
@@ -371,6 +379,7 @@ def read_restart_fsd():
     author Elizabeth C. Hunke, LANL
     """
     subname = "(read_restart_fsd)"
+    ice_restart.select_restart_source("fsd")
     ice_fileunits.nu_diag.write(f" {subname} min/max fsd (s)\n")
     nt_fsd = int(icepack_tracers.nt_fsd)
     for k in range(1, int(ice_domain_size.nfsd) + 1):
@@ -384,6 +393,7 @@ def read_restart_iso():
     author Elizabeth C. Hunke, LANL
     """
     nt_isosno = int(icepack_tracers.nt_isosno)
+    ice_restart.select_restart_source("iso")
     nt_isoice = int(icepack_tracers.nt_isoice)
     n_iso = int(icepack_tracers.n_iso)
     for k in range(1, n_iso + 1):
@@ -402,6 +412,7 @@ def read_restart_aero():
             Marika Holland, NCAR
     """
     subname = "(read_restart_aero)"
+    ice_restart.select_restart_source("aero")
     ice_fileunits.nu_diag.write(f" {subname} aerosols\n")
     nt_aero = int(icepack_tracers.nt_aero)
     # Driver n_aero is zero when the tracer is off. The namelist count is on icepack.
@@ -421,6 +432,7 @@ def read_restart_hbrine():
     author Elizabeth C. Hunke, LANL
     """
     subname = "(read_restart_hbrine)"
+    ice_restart.select_restart_source("brine")
     ice_fileunits.nu_diag.write(f" {subname} brine restart\n")
     nt_fbri = int(icepack_tracers.nt_fbri)
     _cat(ice_state.trcrn[:, :, nt_fbri, :], "fbrn")
@@ -438,6 +450,7 @@ def read_restart_bgc():
     author Elizabeth C. Hunke, LANL
     """
     subname = "(read_restart_bgc)"
+    ice_restart.select_restart_source("bgc")
     t = icepack_tracers
     trcrn = ice_state.trcrn
     nblyr = int(t.nblyr)

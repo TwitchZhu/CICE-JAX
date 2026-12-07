@@ -1,3 +1,0 @@
-baseline {'lowering': 15.068359628028702, 'compile_or_load': 23.60895043599885, 'first_execution': 0.4642374130198732}
-candidate {'lowering': 12.205876786028966, 'compile_or_load': 191.6318872619886, 'first_execution': 0.590778618992772}
-Fields 134 differences [] median {'baseline': 0.04763562447624281, 'candidate': 0.03983776498353109}

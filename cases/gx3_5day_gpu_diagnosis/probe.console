@@ -1,7 +1,0 @@
-Capture range started in the application.
-Capture range ended in the application.
-Generating '/tmp/nsys-report-bb8d.qdstrm'
-[1/1] [0%                          ] probe.nsys-rep[1/1] [0%                          ] probe.nsys-rep[1/1] [12%                         ] probe.nsys-rep[1/1] [==19%                       ] probe.nsys-rep[1/1] [==20%                       ] probe.nsys-rep[1/1] [=====29%                    ] probe.nsys-rep[1/1] [=======38%                  ] probe.nsys-rep[1/1] [=======39%                  ] probe.nsys-rep[1/1] [========40%                 ] probe.nsys-rep[1/1] [========41%                 ] probe.nsys-rep[1/1] [========42%                 ] probe.nsys-rep[1/1] [=========43%                ] probe.nsys-rep[1/1] [=========44%                ] probe.nsys-rep[1/1] [=========45%                ] probe.nsys-rep[1/1] [=========46%                ] probe.nsys-rep[1/1] [==========47%               ] probe.nsys-rep[1/1] [==========48%               ] probe.nsys-rep[1/1] [==========49%               ] probe.nsys-rep[1/1] [===========50%              ] probe.nsys-rep[1/1] [============57%             ] probe.nsys-rep[1/1] [===================82%      ] probe.nsys-rep[1/1] [====================83%     ] probe.nsys-rep[1/1] [========================100%] probe.nsys-rep[1/1] [========================100%] probe.nsys-rep
-Capture probe completed
-Generated:
-    /mnt/e/Code/CICE-JAX/cases/gx3_5day_gpu_diagnosis/probe.nsys-rep

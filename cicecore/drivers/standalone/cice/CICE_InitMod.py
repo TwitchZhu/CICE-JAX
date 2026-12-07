@@ -321,8 +321,9 @@ def init_restart():
             ice_dyn_eap.read_restart_eap()  # EAP
     elif restart:  # ice_ic = core restart file
         ice_restart_driver.restartfile(ice_init.ice_ic)  # or 'default' or 'none'
-        # call restartfile_v4 (ice_ic)  ! CICE v4.1 binary restart file
-        # if (kdyn == 2) call read_restart_eap
+        # The restart reader detects legacy binary and NetCDF input.
+        if kdyn == 2:
+            ice_dyn_eap.read_restart_eap()
 
     # tracers
     # ice age tracer

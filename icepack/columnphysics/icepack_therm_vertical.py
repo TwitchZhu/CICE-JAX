@@ -881,13 +881,24 @@ def icepack_step_therm1_batch(dt, yday, fields, options, parameters,
         floe_rad_c, floe_binwidth)
 
 
+def therm1_segment_batches(size, capacity):
+    """Return nonempty segment lengths in batches, rounding each 15% head up."""
+    groups = (size + capacity - 1) // capacity
+    head = (15 * size + 100 * capacity - 1) // (100 * capacity)
+    first = min(head, groups)
+    second = min(head, groups - first)
+    return tuple(n for n in (first, second, groups - first - second) if n)
+
+
 @partial(jax.jit, static_argnames=("options",))
 def _icepack_step_therm1_batch(dt, yday, fields, options, parameters,
                               floe_rad_c=None, floe_binwidth=None):
     # Cache vmap's transformation as well as the single-cell computation.
     options = dict(options)
     capacity = int(options.pop("therm1_active_capacity", 0))
+    checkpoint_columns = options.pop("checkpoint_columns", False)
     coalesce_background = options.pop("therm1_coalesce_background", False)
+    three_segments = options.pop("therm1_three_segments", False)
     background_group_size = int(options.pop("therm1_background_group_size", 4))
     if background_group_size < 1:
         raise ValueError("therm1_background_group_size must be positive")
@@ -900,22 +911,26 @@ def _icepack_step_therm1_batch(dt, yday, fields, options, parameters,
     advance = jax.vmap(lambda cell: ice_column(
         dt, yday, cell, options, parameters, floe_rad_c, floe_binwidth),
         axis_name=axis_name)
-    if capacity <= 0 or capacity >= size:
+    if capacity <= 0 or (capacity >= size and not three_segments):
         return advance(fields)
 
-    with jax.named_scope("therm1_pack"):
-        active = jnp.any(fields["aicen_init"] > parameters["puny"], axis=-1)
-        count = jnp.sum(active, dtype=jnp.int32)
-        order = jnp.argsort(~active, stable=True)
     background_options = tuple(sorted(dict(options, therm1_skip_vertical=True).items()))
     background_column = jax.named_call(_icepack_step_therm1, name="therm1_background")
     background = jax.vmap(lambda cell: background_column(
         dt, yday, cell, background_options, parameters, floe_rad_c, floe_binwidth),
         axis_name=axis_name)
 
+    with jax.named_scope("therm1_pack"):
+        active = jnp.any(fields["aicen_init"] > parameters["puny"], axis=-1)
+        if capacity >= size:
+            return lax.cond(jnp.any(active), advance, background, fields)
+        count = jnp.sum(active, dtype=jnp.int32)
+        order = jnp.argsort(~active, stable=True)
+
     groups = (size + capacity - 1) // capacity
     groups_per_block = min(background_group_size, groups) if coalesce_background else 1
-    groups += (-groups) % groups_per_block
+    if not three_segments:
+        groups += (-groups) % groups_per_block
     packed_size = groups * capacity
     valid = jnp.arange(packed_size) < size
     # Stable packing preserves the original order within each group. Every
@@ -931,20 +946,19 @@ def _icepack_step_therm1_batch(dt, yday, fields, options, parameters,
         with jax.named_scope("therm1_select_batch"):
             return lax.cond(group * capacity < count, advance, background, cells)
 
+    if checkpoint_columns:
+        advance_group = jax.checkpoint(advance_group)
     group_indices = jnp.arange(groups)
-    if groups_per_block == 1:
+    if groups_per_block == 1 and not three_segments:
         updated = lax.map(advance_group, (group_indices, selected))
     else:
-        blocks = groups // groups_per_block
-        block_shape = (blocks, groups_per_block)
-        blocked = jax.tree.map(lambda value: value.reshape(block_shape + value.shape[1:]), selected)
-
         def advance_background(cells):
             # One larger batch shares the background sweep and its output copy.
+            batches = cells["aice"].shape[0]
             flattened = jax.tree.map(
-                lambda value: value.reshape((groups_per_block * capacity,) + value.shape[2:]), cells)
+                lambda value: value.reshape((batches * capacity,) + value.shape[2:]), cells)
             return jax.tree.map(
-                lambda value: value.reshape((groups_per_block, capacity) + value.shape[1:]),
+                lambda value: value.reshape((batches, capacity) + value.shape[1:]),
                 background(flattened))
 
         def advance_block(item):
@@ -955,16 +969,33 @@ def _icepack_step_therm1_batch(dt, yday, fields, options, parameters,
                                 lambda values: lax.map(advance_group, (group_ids, values)),
                                 advance_background, cells)
 
-        updated_blocks = lax.map(advance_block, (group_indices.reshape(block_shape), blocked))
-        updated = jax.tree.map(
-            lambda value: value.reshape((groups,) + value.shape[2:]), updated_blocks)
+        if three_segments:
+            # The first two equal shapes share a compiled loop body. Only the
+            # last batch of the entire grid can contain padding.
+            segments = therm1_segment_batches(size, capacity)
+            head = segments[0]
+            stop = 2 * head
+            head_cells = jax.tree.map(
+                lambda value: value[:stop].reshape((2, head) + value.shape[1:]), selected)
+            first_two = lax.map(advance_block, (group_indices[:stop].reshape(2, head), head_cells))
+            updated = jax.tree.map(lambda value: value.reshape((stop,) + value.shape[2:]), first_two)
+            if len(segments) == 3:
+                tail_cells = jax.tree.map(lambda value: value[stop:], selected)
+                tail = advance_block((group_indices[stop:], tail_cells))
+                updated = jax.tree.map(lambda a, b: jnp.concatenate((a, b), axis=0), updated, tail)
+        else:
+            block_shape = (groups // groups_per_block, groups_per_block)
+            blocked = jax.tree.map(lambda value: value.reshape(block_shape + value.shape[1:]), selected)
+            updated_blocks = lax.map(advance_block, (group_indices.reshape(block_shape), blocked))
+            updated = jax.tree.map(
+                lambda value: value.reshape((groups,) + value.shape[2:]), updated_blocks)
 
     # Padded entries use an out-of-bounds target so they cannot overwrite cell 0.
     with jax.named_scope("therm1_unpack"):
-        targets = jnp.where(valid, indices, size)
+        targets = jnp.where(valid, indices, jnp.arange(packed_size))
         return jax.tree.map(
             lambda value: jnp.zeros((size,) + value.shape[2:], dtype=value.dtype).at[targets].set(
-                value.reshape((packed_size,) + value.shape[2:]), mode="drop"), updated)
+                value.reshape((packed_size,) + value.shape[2:]), mode="drop", unique_indices=True), updated)
 
 
 @partial(jax.jit, static_argnames=("options",))

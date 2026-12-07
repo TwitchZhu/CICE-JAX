@@ -10,7 +10,9 @@ idealized wind stress, and BGC restoring updates are carried on JAX leaves.
 
 import json
 import time
+from contextlib import ExitStack, contextmanager, redirect_stdout
 from functools import partial
+from io import StringIO
 from pathlib import Path
 
 import jax
@@ -42,6 +44,7 @@ from cicecore.shared import ice_fileunits
 from cicecore.shared import ice_restart_column
 from icepack.columnphysics import icepack_parameters, icepack_therm_shared
 from icepack.columnphysics import icepack_tracers
+from icepack.columnphysics.icepack_therm_vertical import therm1_segment_batches
 from icepack.columnphysics.icepack_itd import column_sum
 
 
@@ -106,6 +109,18 @@ _ATMOSPHERE_FIELDS = (
     "wind", "swvdr", "swvdf", "swidr", "swidf", "potT",
 )
 
+_RESET_FLUX_FIELDS = (
+    "strairxT", "strairyT", "fsurf", "fcondtop", "fsens", "flat", "fswabs",
+    "flwout", "evap", "evaps", "evapi", "Tref", "Qref", "Uref", "fresh",
+    "fsalt", "fpond", "fhocn", "fswthru", "fswthru_vdr", "fswthru_vdf",
+    "fswthru_idr", "fswthru_idf", "fswthru_uvrdr", "fswthru_uvrdf",
+    "fswthru_pardr", "fswthru_pardf",
+)
+_RESET_BGC_FIELDS = (
+    "fiso_evap", "Qref_iso", "Qa_iso", "faero_ocn", "fiso_ocn",
+    "HDO_ocn", "H2_16O_ocn", "H2_18O_ocn",
+)
+
 
 def _write_dispatch_counts(path, step, snapshots, static, puny):
     ilo, ihi, jlo, jhi = static["ice_domain_size"]["physical_bounds"]
@@ -117,7 +132,7 @@ def _write_dispatch_counts(path, step, snapshots, static, puny):
         total = aicen_init.shape[0] * aicen_init.shape[1]
         ice_categories = aicen_init > puny
         ice_cells = int(np.count_nonzero(np.any(ice_categories, axis=-1)))
-        configured = ice_step_mod.THERM1_ACTIVE_CAPACITY
+        configured, configured_group = ice_step_mod.therm1_batch_layout(total)
         width = min(configured, total) if configured > 0 else total
         ice_batches = [min(width, ice_cells - start) for start in range(0, ice_cells, width)]
         therm1 = {
@@ -126,10 +141,20 @@ def _write_dispatch_counts(path, step, snapshots, static, puny):
             "ice_columns_by_category": np.count_nonzero(ice_categories, axis=(0, 1)).tolist(),
             "configured_batch_size": configured, "ice_cells_per_batch": ice_batches,
         }
-        if 0 < configured < total:
+        if ice_step_mod.THERM1_THREE_SEGMENTS:
+            segments = []
+            start = 0
+            for batches in therm1_segment_batches(total, width):
+                end = min(start + width * batches, total)
+                present = max(0, min(ice_cells, end) - start)
+                segments.append({"cells": end - start, "ice_cells": present,
+                                 "ice_batches": (present + width - 1) // width,
+                                 "background_only": present == 0})
+                start = end
+            therm1.update(segments=segments, padded_cell_slots=(-total) % width)
+        elif 0 < configured < total:
             groups = (total + width - 1) // width
-            group_size = (min(ice_step_mod.THERM1_BACKGROUND_GROUP_SIZE, groups)
-                          if ice_step_mod.THERM1_COALESCE_BACKGROUND else 1)
+            group_size = min(configured_group, groups)
             padded_groups = groups + (-groups) % group_size
             groups_with_ice = (len(ice_batches) + group_size - 1) // group_size
             therm1.update(
@@ -165,12 +190,13 @@ def _write_dispatch_counts(path, step, snapshots, static, puny):
             indices = np.flatnonzero(present) if packed else np.arange(present.size)
         flags = {"ice": present.ravel(), "sunlit_ice": sunlit.ravel(),
                  "bare_ice": bare.ravel(), "snow": snow.ravel(), "pond": pond.ravel()}
+        optical_columns = int(np.count_nonzero(optical))
         batches = []
         for start in range(0, indices.size, width):
             batch = indices[start:start + width]
             batches.append({
                 "column_slots": width,
-                "full_optical_solve": start < np.count_nonzero(optical),
+                "full_optical_solve": start < optical_columns,
                 **{name: int(np.count_nonzero(mask[batch])) for name, mask in flags.items()},
             })
         report["radiation"] = {
@@ -184,10 +210,36 @@ def _write_dispatch_counts(path, step, snapshots, static, puny):
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 
+@contextmanager
+def _buffer_run_log():
+    destination = ice_fileunits.nu_diag
+    with StringIO() as buffer, redirect_stdout(buffer):
+        ice_fileunits.nu_diag = buffer
+        try:
+            yield
+        finally:
+            ice_fileunits.nu_diag = destination
+            destination.write(buffer.getvalue())
+            destination.flush()
+
+
 def CICE_Run(pytree, static, diagnose=False, profile_dir=None, profile_steps=(5, 7),
-             detailed_physics_steps=None, dispatch_diagnostics=False, async_evp_timing=False):
+             detailed_physics_steps=None, dispatch_diagnostics=False, async_evp_timing=False,
+             sustained_gpu_window=None):
     """Advance CICE, keeping the file and calendar work on the host."""
     profile_start, profile_end = profile_steps
+    ilo, ihi, jlo, jhi = static["ice_domain_size"]["physical_bounds"]
+    cells = int((ihi - ilo + 1) * (jhi - jlo + 1))
+    batch, group = ice_step_mod.therm1_batch_layout(cells)
+    auto = ice_step_mod.THERM1_ACTIVE_CAPACITY is None
+    layout = dict(physical_cells=cells, batch_percent=ice_step_mod.THERM1_BATCH_PERCENT if auto else None,
+                  alignment=ice_step_mod.THERM1_BATCH_ALIGNMENT if auto else None,
+                  batch_size=batch, background_group_size=group,
+                  background_cells=batch * group if 0 < batch < cells and not ice_step_mod.THERM1_THREE_SEGMENTS else None)
+    ice_fileunits.nu_diag.write(f"Therm1 batch configuration: {layout}\n")
+    if profile_dir is not None:
+        Path(profile_dir).mkdir(parents=True, exist_ok=True)
+        Path(profile_dir, "therm1_batch_config.json").write_text(json.dumps(layout, indent=2) + "\n")
     if profile_dir is not None and not (1 <= profile_start <= profile_end):
         raise ValueError("profile_steps must be an inclusive positive step range")
     profile_active = False
@@ -200,6 +252,8 @@ def CICE_Run(pytree, static, diagnose=False, profile_dir=None, profile_steps=(5,
     status_counts = jax.jit(lambda status: jnp.stack([
         jnp.count_nonzero(status[name]) for name in status_names]))
     pending_forcing = {}
+    cached_records = None
+    log_context = ExitStack()
     ice_fileunits.nu_diag.write(
         "TIMING enabled: synchronized wall time includes dispatch and compilation.\n"
         "TIMING forcing is charged to the step consuming it; step 1 forcing is in initialization.\n"
@@ -452,6 +506,16 @@ def CICE_Run(pytree, static, diagnose=False, profile_dir=None, profile_steps=(5,
             timing["wall_seconds"] = (time.perf_counter() - step_start
                                       + timing["seconds"].get("forcing", 0.0))
             ice_timers.print_step_timing(timing)
+            if sustained_gpu_window and step_number == sustained_gpu_window[1] and cached_records is not None:
+                jax.block_until_ready(pytree)
+                jax.effects_barrier()
+                window_end = time.perf_counter()
+                log_context.close()
+                ice_fileunits.nu_diag.write(
+                    f"SUSTAINED_GPU first={sustained_gpu_window[0]} last={step_number} "
+                    f"start={window_start:.9f} end={window_end:.9f} "
+                    f"preload_seconds={preload_seconds:.9f} slabs={len(cached_records)}\n")
+                cached_records = None
             if profile_active and (step_number >= profile_end or ice_calendar.stop_now >= 1):
                 jax.block_until_ready(pytree)
                 jax.effects_barrier()
@@ -473,6 +537,15 @@ def CICE_Run(pytree, static, diagnose=False, profile_dir=None, profile_steps=(5,
             )
             ice_fileunits.nu_diag.flush()
             next_timing = {"step": int(ice_calendar.istep1), "seconds": {}}
+            if sustained_gpu_window and next_timing["step"] == sustained_gpu_window[0]:
+                jax.block_until_ready(pytree)
+                jax.effects_barrier()
+                preload_start = time.perf_counter()
+                cached_records = ice_forcing.preload_jra_window(
+                    sustained_gpu_window[1] - sustained_gpu_window[0] + 1)
+                preload_seconds = time.perf_counter() - preload_start
+                log_context.enter_context(_buffer_run_log())
+                window_start = time.perf_counter()
             forcing_started = time.perf_counter()
             ice_timers.ice_timer_start(ice_timers.timer_couple)
             try:
@@ -482,7 +555,7 @@ def CICE_Run(pytree, static, diagnose=False, profile_dir=None, profile_steps=(5,
                 old_flux = pytree["state"]["ice_flux"]
                 old_bgc = pytree["state"]["ice_flux_bgc"]
                 stage_started = time.perf_counter()
-                ice_forcing.get_forcing_atmo(defer_ice_correction=True)
+                ice_forcing.get_forcing_atmo(defer_ice_correction=True, jra_records=cached_records)
                 ice_forcing.get_forcing_ocn(ice_calendar.dt)
                 if bool(icepack_tracers.tr_iso):
                     ice_forcing_bgc.fiso_default()
@@ -530,20 +603,10 @@ def CICE_Run(pytree, static, diagnose=False, profile_dir=None, profile_steps=(5,
                     ocean_fields = ()
                 for name in ocean_fields:
                     flux[name] = jnp.asarray(getattr(ice_flux, name))
-                clear_flux = {name: old_flux[name] for name in (
-                    "strairxT", "strairyT", "fsurf", "fcondtop", "fsens",
-                    "flat", "fswabs", "flwout", "evap", "evaps", "evapi",
-                    "Tref", "Qref", "Uref", "fresh", "fsalt", "fpond",
-                    "fhocn", "fswthru", "fswthru_vdr", "fswthru_vdf",
-                    "fswthru_idr", "fswthru_idf", "fswthru_uvrdr",
-                    "fswthru_uvrdf", "fswthru_pardr", "fswthru_pardf",
-                )}
+                clear_flux = {name: old_flux[name] for name in _RESET_FLUX_FIELDS}
                 if bool(ice_flux.send_i2x_per_cat):
                     clear_flux["fswthrun_ai"] = old_flux["fswthrun_ai"]
-                clear_bgc = {name: old_bgc[name] for name in (
-                    "fiso_evap", "Qref_iso", "Qa_iso", "faero_ocn",
-                    "fiso_ocn", "HDO_ocn", "H2_16O_ocn", "H2_18O_ocn",
-                )}
+                clear_bgc = {name: old_bgc[name] for name in _RESET_BGC_FIELDS}
                 temperature = None
                 if "JRA55" in str(ice_init.atm_data_type):
                     temperature = (
@@ -673,6 +736,7 @@ def CICE_Run(pytree, static, diagnose=False, profile_dir=None, profile_steps=(5,
             ice_timers.record_stage(next_timing, "forcing", forcing_started)
             pending_forcing = next_timing["seconds"]
     finally:
+        log_context.close()
         ice_timers.ice_timer_stop(ice_timers.timer_step)
         if profile_active:
             with ice_timers.timing_phase("profiling"):
@@ -719,7 +783,23 @@ def _physics_prepare_compiled(pytree, config):
     }}
 
 
-def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, timing=None):
+def _prepare_step(pytree, static):
+    prepare_config = tuple((name, tuple(sorted(static[name].items()))) for name in (
+        "ice_domain_size", "ice_domain", "ice_init", "icepack_parameters", "icepack_tracers"))
+    updates = _physics_prepare_compiled(pytree, prepare_config)
+    # Merge changed fields; dictionary updates do not download the device arrays.
+    state = dict(pytree["state"])
+    for name, changes in updates["state"].items():
+        state[name] = {**state[name], **changes}
+    return {**pytree, "state": state}
+
+
+def _call_process(function, pytree, *args, **kwargs):
+    return function(pytree, *args, **kwargs)
+
+
+def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, timing=None,
+             call_process=_call_process):
     """Advance one physics step, updating and returning the pytree in this order.
 
     Optional processes run only when enabled by their configuration:
@@ -758,19 +838,12 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
     # ---- 1. Restore nonperiodic boundary ice toward its initial reference state. ----
     # This is physical restoration; stage 13 instead fills neighboring halo values.
     if bool(static["ice_init"]["restore_ice"]):
-        pytree = ice_restoring.ice_HaloRestore(pytree, static)
+        pytree = call_process(ice_restoring.ice_HaloRestore, pytree, static)
 
     # ---- 2. Reset diagnostics and thermodynamic/BGC accumulators; save initial ice. ----
     # _physics_prepare_compiled calls init_mass_diags -> init_history_therm
     # -> init_history_bgc -> step_prep, which also interpolates wind to T cells.
-    prepare_config = tuple((name, tuple(sorted(static[name].items()))) for name in (
-        "ice_domain_size", "ice_domain", "ice_init", "icepack_parameters", "icepack_tracers"))
-    updates = _physics_prepare_compiled(pytree, prepare_config)
-    # Merge changed fields; dictionary updates do not download the device arrays.
-    state = dict(pytree["state"])
-    for name, changes in updates["state"].items():
-        state[name] = {**state[name], **changes}
-    pytree = {**pytree, "state": state}
+    pytree = call_process(_prepare_step, pytree, static)
     ice_timers.record_stage(timing, "physics.prepare", stage_started, pytree)
     step_number = int(calendar["istep1"])
 
@@ -780,7 +853,7 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
         #    for therm1. The full radiation calculation follows at stage 11.
         stage_started = time.perf_counter()
         if bool(parameters["calc_Tsfc"]):
-            pytree = ice_step_mod.prep_radiation(pytree, static)
+            pytree = call_process(ice_step_mod.prep_radiation, pytree, static)
         ice_timers.record_stage(timing, "physics.prepare_radiation", stage_started, pytree)
         pytree = ice_diagnostics.debug_ice(pytree, static, "post prep_radiation")
         if diagnose:
@@ -795,7 +868,7 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
         stage_started = time.perf_counter()
         if timing is not None and "dispatch_inputs" in timing:
             timing["dispatch_inputs"]["therm1"] = pytree["state"]["ice_state"]["aicen_init"]
-        pytree = ice_step_mod.step_therm1(pytree, static, timing=timing)
+        pytree = call_process(ice_step_mod.step_therm1, pytree, static, timing=timing)
         ice_timers.record_stage(timing, "physics.therm1", stage_started, pytree)
         if diagnose:
             _diagnostic_snapshot(pytree, progress, step_number,
@@ -805,7 +878,7 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
         # 5. Advance brine/BGC processes using the updated therm1 column state.
         #    This call returns the unchanged state when the relevant options are off.
         stage_started = time.perf_counter()
-        pytree = ice_step_mod.biogeochemistry(pytree, static)
+        pytree = call_process(ice_step_mod.biogeochemistry, pytree, static)
         ice_timers.record_stage(timing, "physics.bgc", stage_started, pytree)
         if diagnose:
             _diagnostic_snapshot(pytree, progress, step_number,
@@ -818,7 +891,7 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
             progress.write("  entering step_therm2\n")
             progress.flush()
         stage_started = time.perf_counter()
-        pytree = ice_step_mod.step_therm2(pytree, static, timing=timing)
+        pytree = call_process(ice_step_mod.step_therm2, pytree, static, timing=timing)
         ice_timers.record_stage(timing, "physics.therm2", stage_started, pytree)
         if diagnose:
             _diagnostic_snapshot(pytree, progress, step_number,
@@ -828,7 +901,7 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
     # ---- 7. Update category halos and aggregate ice area, volume, and tracers. ----
     # Record thermodynamic tendencies over the full timestep dt.
     stage_started = time.perf_counter()
-    pytree = ice_step_mod.update_state(
+    pytree = call_process(ice_step_mod.update_state,
         pytree, static, dt=dt, offset=dt, tendency="thermo"
     )
     ice_timers.record_stage(timing, "physics.update_thermo", stage_started, pytree)
@@ -840,7 +913,7 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
     # Called once per full timestep, outside dynamics subcycling.
     if bool(flags["tr_fsd"]) and bool(parameters["wave_spec"]):
         stage_started = time.perf_counter()
-        pytree = ice_step_mod.step_dyn_wave(pytree, static)
+        pytree = call_process(ice_step_mod.step_dyn_wave, pytree, static)
         ice_timers.record_stage(timing, "physics.wave", stage_started, pytree)
 
     # ---- 9. Repeat the complete sequence 9a -> 9b -> 9c for ndtd substeps. ----
@@ -853,20 +926,20 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
             progress.write("  entering step_dyn_horiz\n")
             progress.flush()
         stage_started = time.perf_counter()
-        pytree = ice_step_mod.step_dyn_horiz(pytree, static, timing=timing)
+        pytree = call_process(ice_step_mod.step_dyn_horiz, pytree, static, timing=timing)
         ice_timers.record_stage(timing, "physics.horizontal", stage_started, pytree)
         pytree = ice_diagnostics.debug_ice(pytree, static, "post step_dyn_horiz")
 
         # 9b. With kridge > 0, mechanically redistribute ice among categories.
         if int(static["ice_dyn_shared"]["kridge"]) > 0:
             stage_started = time.perf_counter()
-            pytree = ice_step_mod.step_dyn_ridge(pytree, static, timing=timing)
+            pytree = call_process(ice_step_mod.step_dyn_ridge, pytree, static, timing=timing)
             ice_timers.record_stage(timing, "physics.ridge", stage_started, pytree)
         pytree = ice_diagnostics.debug_ice(pytree, static, "post step_dyn_ridge")
 
         # 9c. Update halos, aggregate state, and record tendencies after each substep.
         stage_started = time.perf_counter()
-        pytree = ice_step_mod.update_state(
+        pytree = call_process(ice_step_mod.update_state,
             pytree, static, dt=dt_dyn, offset=0.0, tendency="dynamics"
         )
         ice_timers.record_stage(timing, "physics.update_dynamics", stage_started, pytree)
@@ -880,8 +953,8 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
     # No tendency is specified, so stages 7/9c do not receive duplicate increments.
     if bool(flags["tr_snow"]):
         stage_started = time.perf_counter()
-        pytree = ice_step_mod.step_snow(pytree, static)
-        pytree = ice_step_mod.update_state(pytree, static, dt=dt)
+        pytree = call_process(ice_step_mod.step_snow, pytree, static)
+        pytree = call_process(ice_step_mod.update_state, pytree, static, dt=dt)
         ice_timers.record_stage(timing, "physics.snow", stage_started, pytree)
 
     # ---- 11. Recompute radiation from this step's updated ice/snow state. ----
@@ -891,7 +964,7 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
             progress.write("  entering step_radiation and coupling\n")
             progress.flush()
         stage_started = time.perf_counter()
-        pytree = ice_step_mod.step_radiation(pytree, static)
+        pytree = call_process(ice_step_mod.step_radiation, pytree, static)
         ice_timers.record_stage(timing, "physics.radiation", stage_started, pytree)
         if (timing is not None and "dispatch_inputs" in timing
                 and bool(parameters.get("calc_Tsfc", True))
@@ -909,7 +982,7 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
     # coupling_prep also advances the internal mixed layer when oceanmixed_ice is on.
     # Reading atmospheric/ocean forcing for the next step occurs in CICE_Run.
     stage_started = time.perf_counter()
-    pytree = coupling_prep(pytree, static)
+    pytree = call_process(coupling_prep, pytree, static)
     ice_timers.record_stage(timing, "physics.coupling", stage_started, pytree)
     pytree = ice_diagnostics.debug_ice(pytree, static, "post coupling_prep")
     if diagnose:
@@ -919,6 +992,12 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
     # ---- 13. Fill T-cell halos of the shortwave scale_factor for prep_radiation. ----
     # Outer-loop diagnostics and output follow after this function returns.
     stage_started = time.perf_counter()
+    pytree = call_process(_finish_step_halo, pytree, static)
+    ice_timers.record_stage(timing, "physics.final_halo", stage_started, pytree)
+    return pytree
+
+
+def _finish_step_halo(pytree, static):
     state = dict(pytree["state"])
     flux = dict(state["ice_flux"])
     halo_config = tuple((name, tuple(sorted(static[name].items()))) for name in (
@@ -929,7 +1008,6 @@ def ice_step(pytree, static, progress=None, diagnose=False, step_start=None, tim
     state["ice_flux"] = flux
     pytree = dict(pytree)
     pytree["state"] = state
-    ice_timers.record_stage(timing, "physics.final_halo", stage_started, pytree)
     return pytree
 
 

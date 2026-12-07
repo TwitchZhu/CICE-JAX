@@ -1,4 +1,6 @@
 configuration/scripts/machines/*.sh text eol=lf
+configuration/scripts/tests/ECT/*.sh text eol=lf
+configuration/scripts/tests/arctic_gradient/*.sh text eol=lf
 
 # Preserve archived measurements byte-for-byte across Windows and Linux.
 cases/gx3_5day_optimization/** -text
@@ -11,3 +13,4 @@ cases/gx3_5day_matrix/** -text
 cases/gx3_5day_surface/** -text
 cases/gx3_5day_ridging/** -text
 cases/gx3_5day_layers/** -text
+cases/archive/** -text

@@ -53,7 +53,7 @@ Activate the CUDA Python environment first. The JAX case runs one full grid on o
 
 ## Repository contents
 
-The [optimization log](docs/OPTIMIZATION_LOG.md) records retained and rejected changes, matched benchmark results, validation limits, and the next optimization target. Detailed local experiment evidence remains under `cases/`, outside Git.
+The [optimization log](docs/OPTIMIZATION_LOG.md) records retained and rejected changes, matched benchmark results, validation limits, and the next optimization target. Selected experiment summaries and text evidence under `cases/` are tracked in Git; generated datasets, raw profiles and caches remain local.
 
 The repository keeps source code, configuration, and validation/comparison utilities:
 
@@ -63,7 +63,7 @@ The repository keeps source code, configuration, and validation/comparison utili
 - `test/`: validation and comparison utilities.
 - `environment.yml`: the development environment, including JAX with CUDA 12 support on Linux.
 
-Local experiment directories (`cases/`) and development notes are excluded from Git. Generated history fields, restart files, logs, profiling records, and large snapshots are also kept outside version control. The `gx3_5day` configuration snapshots and comparison utility are distributed under `configuration/cases/`; input datasets and archived experiment outputs are not included.
+Local experiment directories (`cases/`) are ignored by default, with reviewed evidence explicitly added. Local migration and development notes remain outside version control. Generated history fields, restart files, raw logs, profiling records, and large snapshots are also kept local. The `gx3_5day` configuration snapshots and comparison utility are distributed under `configuration/cases/`; input datasets are not included.
 
 ## License and attribution
 

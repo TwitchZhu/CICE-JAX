@@ -25,12 +25,13 @@ tensors explicitly; lookup tables are transferred with the initialized state.
 import numpy as np
 import jax
 import jax.numpy as jnp
+from pathlib import Path
 
 from cicecore.cicedyn.dynamics import ice_dyn_shared
 from cicecore.cicedyn.general import ice_flux
 from cicecore.cicedyn.general import ice_init
-from cicecore.cicedyn.infrastructure import ice_domain
-from cicecore.cicedyn.infrastructure.comm.serial.ice_boundary import scatter_global
+from cicecore.cicedyn.infrastructure import ice_domain, ice_read_write
+from cicecore.cicedyn.infrastructure.comm.serial.ice_boundary import scatter_global, scatter_global_ext
 from cicecore.shared import ice_calendar
 from cicecore.shared import ice_domain_size
 from cicecore.shared import ice_fileunits
@@ -558,44 +559,12 @@ def init_eap():
 def _eap_restart_path():
     """Supplemental restart name from ice_restart: restart_file + '.eap'."""
     subname = "(read_restart_eap)"
-    pointer = str(ice_init.pointer_file).strip()
-    with open(pointer, encoding="utf-8") as handle:
-        filename0 = handle.readline().strip()
+    from cicecore.cicedyn.infrastructure.io.io_netcdf import ice_restart
+    source = Path(ice_restart.restart_filename())
     restart_file = str(ice_init.restart_file).strip()
-    n = filename0.find(restart_file)
-    if n < 0:
+    if not source.name.startswith(restart_file):
         raise RuntimeError(subname + " ERROR: eap restart: filename discrepancy")
-    string1 = filename0[:n]
-    string2 = filename0[n + len(restart_file) :]
-    return string1 + restart_file + ".eap" + string2
-
-
-def _skip_unformatted_header(stream):
-    """Skip the istep/time header record written before the EAP fields."""
-    mark = stream.read(4)
-    if len(mark) < 4:
-        raise ValueError("(read_restart_eap) short EAP header")
-    # integer + two double-precision reals, or three 8-byte values
-    accepted = (20, 24)
-    for trial in (">", "<"):
-        size = int(np.frombuffer(mark, dtype=np.dtype(trial + "i4"))[0])
-        if size in accepted:
-            payload = stream.read(size)
-            tail = stream.read(4)
-            if len(payload) != size or len(tail) != 4:
-                raise ValueError("(read_restart_eap) short EAP header")
-            return
-    extra = stream.read(4)
-    mark = mark + extra
-    for trial in (">", "<"):
-        size = int(np.frombuffer(mark, dtype=np.dtype(trial + "i8"))[0])
-        if size in accepted:
-            payload = stream.read(size)
-            tail = stream.read(8)
-            if len(payload) != size or len(tail) != 8:
-                raise ValueError("(read_restart_eap) short EAP header")
-            return
-    raise ValueError("(read_restart_eap) bad EAP header marker")
+    return source.with_name(restart_file + ".eap" + source.name[len(restart_file):])
 
 
 def write_restart_eap():
@@ -642,9 +611,6 @@ def read_restart_eap():
             globals()[name][:ghost, :] = c0
         return
 
-    if bool(ice_init.restart_ext):
-        raise NotImplementedError(subname + " restart_ext for legacy binary")
-
     diag = True
     #-----------------------------------------------------------------
     # Structure tensor must be read and scattered in pairs in order
@@ -656,54 +622,30 @@ def read_restart_eap():
     path = _eap_restart_path()
     nx = int(ice_domain_size.nx_global)
     ny = int(ice_domain_size.ny_global)
+    extended = bool(ice_init.restart_ext)
+    if extended:
+        nx += 2 * int(ice_domain_size.nghost)
+        ny += 2 * int(ice_domain_size.nghost)
     nbytes = nx * ny * 8
     names = ("a11_1", "a11_3", "a11_2", "a11_4", "a12_1", "a12_3", "a12_2", "a12_4")
     with open(path, "rb") as stream:
-        _skip_unformatted_header(stream)
+        header, layout = ice_read_write.read_unformatted_record(stream)
+        if len(header) not in (20, 24, 32):
+            raise ValueError(f"{subname} unsupported header size {len(header)}")
         for name in names:
-            mark = stream.read(4)
-            if len(mark) < 4:
-                raise ValueError(f"{subname} short sequential record for {name}")
-            length = None
-            marker = 4
-            for trial in (">", "<"):
-                size = int(np.frombuffer(mark, dtype=np.dtype(trial + "i4"))[0])
-                if size == nbytes:
-                    length = size
-                    break
-            if length is None:
-                extra = stream.read(4)
-                mark = mark + extra
-                marker = 8
-                for trial in (">", "<"):
-                    size = int(np.frombuffer(mark, dtype=np.dtype(trial + "i8"))[0])
-                    if size == nbytes:
-                        length = size
-                        break
-            if length != nbytes:
-                raise ValueError(f"{subname} bad sequential marker for {name} in {path}")
-            raw = stream.read(nbytes)
-            stream.read(marker)
-            if len(raw) != nbytes:
-                raise ValueError(f"{subname} missing sequential record {name}")
-            values = None
-            for trial in (">", "<"):
-                sample = np.frombuffer(raw, dtype=np.dtype(trial + "f8"))
-                if (
-                    sample.size > 0
-                    and np.isfinite(sample).all()
-                    and np.max(np.abs(sample)) <= 1.0e10
-                ):
-                    values = np.array(sample, dtype=dbl_kind)
-                    break
-            if values is None:
-                raise ValueError(f"{subname} could not decode {name}")
+            raw, _ = ice_read_write.read_unformatted_record(stream, nbytes, layout)
+            values = np.array(np.frombuffer(raw, dtype=layout[0] + "f8"), dtype=dbl_kind)
             work = values.reshape((nx, ny), order="F")
             if diag:
                 ice_fileunits.nu_diag.write(
                     f" (read_restart_eap) read vname  {name}\n"
                 )
-            scatter_global(globals()[name], work, field_loc_center, field_type_scalar)
+            if extended:
+                scatter_global_ext(globals()[name], work)
+            else:
+                scatter_global(globals()[name], work, field_loc_center, field_type_scalar)
+        if stream.read(1):
+            raise ValueError(f"{subname} unexpected trailing records in {path}")
 
     ns_boundary_type = str(ice_domain.ns_boundary_type).strip()
     if ns_boundary_type in ("tripole", "tripoleT"):

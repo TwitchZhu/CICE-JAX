@@ -2,21 +2,84 @@
 
 执行顺序：准备源码和输入数据 → 创建 Python 环境 → 检查 GPU → 创建 case → 运行 → 查看结果 → 可选 Fortran 对比。
 
-本页介绍在可以直接运行程序的 NVIDIA GPU 节点上执行五天试验。近思 SIF 作业模板见 [submit_jinsi.sh](../configuration/scripts/machines/submit_jinsi.sh)，配置组合见 [配置说明](../configuration/README.md)，gx1 九十天及其他长时试验命令见项目根目录 `测试文档.md`。JAX 使用一个 Python 进程运行完整网格。近思宿主机为 glibc 2.17，JAX 0.9.2 的 Linux CUDA 12 插件 wheel 要求 glibc 2.27 或更高版本，因此使用 Ubuntu 22.04 SIF 提供用户态库。[JAX CUDA 12 插件发布文件](https://pypi.org/project/jax-cuda12-plugin/0.9.2/#files)
+本页介绍在可以直接运行程序的 NVIDIA GPU 节点上执行五天试验。近思 SIF 作业模板见 [submit_jinsi.sh](../configuration/scripts/machines/submit_jinsi.sh)，配置组合见 [配置说明](../configuration/README.md)，gx1 九十天及其他长时试验命令见项目根目录 `测试文档.md`。JAX 使用一个 Python 进程运行完整网格。近思宿主机使用 glibc 2.17，Ubuntu 22.04 SIF 提供模型运行所需的用户态库。
+
+## 近思 A800：从上传 SIF 到运行 gx1_90day
+
+**上传。** 本例将源码放在 `/public/home/qinbo/zxy/CICE-JAX`，与现有数据所在的 `CICE` 目录同级。通过 FTP 按原层级上传本次工作树的 `cice.setup`、`cice_setup.py`、`configuration/`、`cicecore/`、`icepack/`。将 3090 打包生成的 `cice_jax092.sif` 和 `cice_jax092.sif.sha256` 上传到该源码根目录。SIF 提供 Python/JAX 环境；计算节点从绑定目录加载本次修改的模型代码。新 case 从更新后的 `configuration/scripts/run_case.py` 生成入口。
+
+**提交。** 在近思登录节点执行下列命令。脚本校验 SIF，使用 Slurm 分配的一张 GPU 新建 2008 年 gx1 九十天 case（2160 个一小时时间步）。它从源码的同级目录 `../CICE/input` 读取输入，在本例中该目录为 `/public/home/qinbo/zxy/CICE/input`。therm1 使用默认的 10%/20% 分批，第 31–60 步采稳定窗口，第 65 步采 trace 和批次计数。
+
+```bash
+cd /public/home/qinbo/zxy/CICE-JAX
+sbatch configuration/scripts/machines/submit_jinsi_gx1_90day.sh
+```
+
+**按作业号找 case 和命令。** 将下面的作业号替换为 `sbatch` 返回的数字。case 创建后，`run_commands.txt` 记录实际展开的建例和运行命令、工作目录及容器环境变量；同目录的 `submit_jinsi_gx1_90day.sh` 保存 Slurm 实际执行的脚本副本，`cice_jax092.sif.sha256` 记录本次镜像。实际卡型与驱动见 `profiles/.../environment.json`。
+
+```bash
+job=12345
+case_dir="cases/gx1_90day_a800_${job}"
+squeue -j "$job"
+cat "$case_dir/run_commands.txt"
+```
+
+作业输出位于源码根目录的 `cice_gx1_90day-$job.out` 和 `.err`。结束后检查：
+
+```bash
+grep -E 'Therm1 batch configuration|CICE COMPLETED SUCCESSFULLY|Final calendar:|TIMING_TOTAL' "$case_dir"/cice.runlog.*
+ls -lh "$case_dir/restart/iced.2008-03-31-00000.nc"
+profile=$(dirname "$case_dir"/profiles/cice.runlog.*/therm1_batch_config.json)
+cat "$profile/therm1_batch_config.json"
+python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["sustained_integration"]; print(s["status"], s["mean_wall_ms"], "ms/step,", s["mean_gpu_percent"], "% GPU,", s["samples"], "samples")' "$profile/timing/window_summary.json"
+```
+
+最终步数应为 2160。回传该 case 的 `cice.runlog.*` 和 `profiles/` 即可分析性能。history 和 restart NetCDF 保存在 case 内，供后续科学对照。
+
+## 3090 对照固定四批合并与按网格比例分批
+
+在同一张 RTX 3090 上依次运行两个新的 gx1 五天 case。基线为 4096×4。候选有冰批容量取物理水平格点数的 10% 向上取整，纯背景组用覆盖 20% 所需的最少完整批数，按格点取整。gx1 对应 12288×2。两组均用第 31–60 步连续整步墙钟和一秒整卡采样，第 65 步采集 trace 与批次计数。五天输出精确一致且窗口有效时，顶层 `comparison.json` 的 `best_config` 给出本次配对中耗时较短的配置与复用参数。
+
+```bash
+cd /home/super/zxy/CICE-JAX
+conda activate cice_jax092
+CUDA_VISIBLE_DEVICES=5 bash configuration/scripts/benchmark_gpu/gx1_therm1_batch_sustained.sh \
+    "/home/super/zxy/cice-dirs/cases/gx1_5day_therm1_percent_$(date +%Y%m%d_%H%M%S)" \
+    /home/super/zxy/CICE/input percent-10-20
+```
+
+## 近思 A800 上运行按比例分批的 therm1
+
+在近思源码根目录上传当前的 `cice.setup`、`cice_setup.py`、`environment.yml`、`configuration/`、`cicecore/`、`icepack/`，以及运行镜像 `cice_jax092.sif` 和校验文件 `cice_jax092.sif.sha256`。镜像提供运行环境，作业从绑定的源码目录运行。已确认数据目录为 `/public/home/qinbo/zxy/CICE/input/CICE_data`，含 `forcing`、`grid`、`ic`。在登录节点的源码根目录执行以下命令。
+
+```bash
+sha256sum -c cice_jax092.sif.sha256
+job=$(sbatch --parsable configuration/scripts/machines/submit_jinsi_therm1_matrix.sh \
+    /public/home/qinbo/zxy/CICE/input/CICE_data)
+job=${job%%;*}
+squeue -j "$job"
+# Once the job has started:
+tail -f "cice_therm1-$job.out"
+```
+
+脚本在一张 A800 上运行一个 gx1 五天 case，有冰批 10%，纯无冰组目标 20%。脚本继承 Slurm 的 `CUDA_VISIBLE_DEVICES` 并检查 A800 与 FP64 JIT；混合 GPU 队列可追加站点配置的 A800 资源约束。
+
+```bash
+report="cases/gx1_5day_therm1_a800_${job}/result.json"
+python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["selected_config"], indent=2))' "$report"
+```
+
+`result.json` 给出选定容量、稳定窗口和第 65 步 therm1 的提交及设备跨度。该近思作业只采集所选规则的一次运行。
 
 ## 为近思重建 JAX 0.9.2 SIF
 
-现有 `cice_jax.sif` 包含 JAX 0.6.2。切换到 0.9.2 时，用新环境重建并上传 `cice_jax092.sif`。从项目根目录，在可联网且已安装 Conda 和 Apptainer 的 Linux x86-64 构建机执行。项目根目录需放置现有的 `cice_jax_base_ubuntu22.04.sif`。选用 Ubuntu 22.04 构建 Conda 环境，使软件包与基础镜像的用户态系统一致。
+在 3090 服务器上打包已完成对照的 `cice_jax092` 环境。进入源码根目录，将基础镜像 `cice_jax_base_ubuntu22.04.sif` 放在此目录。构建机使用 Apptainer 及其 fakeroot 构建支持，临时目录使用 `TMPDIR`（默认 `/tmp`）。以下命令在 base 中准备打包工具，随后用现有 Python 3.11.15、JAX/jaxlib 0.9.2 CUDA 12.9 环境构建。脚本先核对 Conda 构建标识，再运行镜像 CPU FP64 JIT、NetCDF 及 SHA-256 校验。
 
 ```bash
-conda env create -f environment.yml
 conda activate cice_jax092
-conda install -c conda-forge conda-pack
-conda pack -n cice_jax092 -o cice_jax092_env.tar.gz
-apptainer build --fakeroot --mksquashfs-args '-processors 2 -mem 512M' \
-    cice_jax092.sif configuration/scripts/machines/cice_jax092.def
-apptainer test --cleanenv cice_jax092.sif
-sha256sum cice_jax092.sif > cice_jax092.sif.sha256
+apptainer version
+conda run -n base conda-pack --version || conda install -y -n base -c conda-forge conda-pack
+bash configuration/scripts/machines/build_jinsi_sif.sh
 ```
 
 环境已创建时直接激活。将新镜像和校验文件传到近思对应项目根目录。在 Slurm 已分配 GPU 的计算节点上保留调度器给出的卡号，运行 FP64 JIT 冒烟检查。镜像提供 CUDA 用户态库，计算节点通过 `--nv` 提供宿主 NVIDIA 驱动。确认 GPU 检查通过后再使用新镜像跑 case。
@@ -43,6 +106,65 @@ export APPTAINERENV_JAX_COMPILATION_CACHE_DIR="$PWD/.jax_cache_a800_092"
 sbatch --export=ALL,CICE_JAX_SIF=./cice_jax092.sif \
   configuration/scripts/machines/submit_jinsi.sh cases/CASE_NAME
 ```
+
+## 近思：一次 sbatch 创建并运行 gx3_90day
+
+下面这一节在近思登录节点提交，申请到资源后，在同一个作业内用 SIF 创建 case 并运行。后续章节介绍五天试验的直接运行方式。
+
+上传当前工作树中的 `cice.setup`、`cice_setup.py`，以及完整的 `configuration/`、`cicecore/`、`icepack/` 目录。使用当前文件，避免只上传旧 Git 提交而漏掉尚未提交的源码修改。将新镜像 `cice_jax092.sif` 和校验文件放在源码根目录。原 `cice_jax.sif` 可并存，作业模板省略 `CICE_JAX_SIF` 时使用该文件。
+
+目录布局与本例所需输入如下，保持文件名和相对层级：
+
+```text
+工作目录/
+  CICE-JAX/
+    cice_jax092.sif
+    cice.setup
+    cice_setup.py
+    configuration/
+    cicecore/
+    icepack/
+  CICE/input/CICE_data/
+    ic/gx3/iced_gx3_v5.nc
+    grid/gx3/grid_gx3.bin
+    grid/gx3/kmt_gx3.bin
+    forcing/gx3/JRA55/8XDAILY/JRA55_gx3_03hr_forcing_2008.nc
+```
+
+也可以直接上传整个 `CICE_data/`。上述四个文件足够用于当前未额外修改的 `gx3_90day` 预设：bathymetry 未启用，海洋强迫为 `default`，波浪强迫关闭。此预设组合为 gx3 → run90day → yi2008，初始场仍用 `iced_gx3_v5.nc`，模型日期和强迫起始年为 2008；不使用初始文件中的时间。网格 100×116，步长 3600 秒，共 2160 步，从 2008-01-01 运行至 2008-03-31 00:00（闰年）。2005 年强迫不能替代这里的 2008 年文件。
+
+在近思的 **CICE-JAX 源码根目录**执行一次：
+
+```bash
+sbatch --export=ALL,CICE_JAX_SIF=./cice_jax092.sif --job-name=cice_gx3_90day \
+  configuration/scripts/machines/submit_jinsi.sh \
+  cases/gx3_90day \
+  --preset gx3_90day \
+  --inputdata ../CICE/input
+```
+
+脚本申请 gpu 分区、单节点、单进程、1 张 GPU（`--gres=gpu:1`，不指定型号）、8 核、120G 内存；现有默认时限为 10 天。可按已确认的运行耗时和队列限制用 `sbatch --time=...` 覆盖时限；90 个模拟日不等于 90 天实际运行时间。此次仅静态检查，尚未实测近思九十天耗时。
+
+`--preset` 表示在作业内新建 case；创建失败立即退出，不继续运行。同名 case 已存在时会报错，不自动覆盖或跳过创建。创建参数放在运行参数之前，需要传入 `run.py` 参数时用 `--` 分隔，例如在上述命令末尾追加 `-- --detailed-timing`（会增加同步开销，正常吞吐运行无需启用）。源码、case 和数据放在此共同上级目录下，脚本会将该目录绑定进容器；若使用指向此目录之外的符号链接，需要另加绑定。
+
+已有 case 只运行时省略创建参数，沿用原来的方式：
+
+```bash
+sbatch --export=ALL,CICE_JAX_SIF=./cice_jax092.sif --job-name=cice_gx3_90day \
+  configuration/scripts/machines/submit_jinsi.sh cases/gx3_90day
+```
+
+这会按现有 `ice_in` 重新运行，不会自动从中断处续跑，且会覆盖同名 history/restart 输出。
+
+查看作业与模型日志：
+
+```bash
+squeue -u "$USER"
+# 作业开始并生成模型日志后执行：
+tail -f "$(ls -t cases/gx3_90day/cice.runlog.* | head -n 1)"
+```
+
+Slurm 输出位于提交目录的 `cice_gx3_90day-<作业号>.out/.err`，创建失败也看这两个文件。模型结果位于 `cases/gx3_90day/history/` 和 `restart/`。正常结束应有 `CICE COMPLETED SUCCESSFULLY`，最终核心 restart 为 `restart/iced.2008-03-31-00000.nc`，其中步数应为 2160。配置每 30 个模拟日写 restart、按月平均 history；五天试验的专用 `compare_all.py` 不适用于本例。
 
 ## 1. 准备目录和数据
 
@@ -84,28 +206,30 @@ cd cice-dirs/cases
 
 ## 2. 创建并激活 GPU 环境
 
-首次安装时执行，要求服务器已有可用的 Conda 和 NVIDIA 驱动，且安装时能访问 Conda/PyPI 或相应镜像：
+CICE-JAX 和 WRF-JAX 共用 `cice_jax092`。仓库的 `environment.yml` 采用 WRF-JAX v1.1.28 的 Linux x86-64 GPU 包版本和构建号。两个模型均从这个环境启动。[上游 GPU 配方](https://github.com/Tongji-AOS/WRF-JAX/blob/1.1.28/environment-gpu.yml)
+
+首次安装时直接执行创建命令。替换旧的同名环境时，在使用它的作业结束后，先执行 `conda activate base` 和 `conda env remove -n cice_jax092 -y`。
 
 ```bash
 conda env create -f ../../CICE-JAX/environment.yml
 conda activate cice_jax092
-python -m pip check
+export CUDA_VISIBLE_DEVICES=5
+export JAX_PLATFORMS=cuda
+conda list jaxlib
 ```
 
-升级从新建 `cice_jax092` 开始，原 `cice_jax` 可继续用于 0.6.2 基线。新环境使用 Python 3.11、NumPy、SciPy、netCDF4 和 JAX/jaxlib 0.9.2。JAX 的 `cuda12` extra 由 pip 安装 CUDA 12 和 cuDNN。官方文档给出的 Linux CUDA 12 基本驱动要求是 525 或更新版本，实际可用性以 GPU 检查为准。环境已创建时直接激活即可。[JAX 0.9.2 发布信息](https://pypi.org/project/jax/0.9.2/) · [JAX GPU 安装说明](https://docs.jax.dev/en/latest/installation.html#nvidia-gpu)
-
 ## 3. 确认当前节点可以使用 GPU
+
+共享环境使用 Python 3.11.15，`jaxlib` 的 GPU 构建号为 `cuda129_py311h6689f8c_200`。
 
 ```bash
 nvidia-smi
 JAX_PLATFORMS=cuda python - <<'PY'
-from importlib.metadata import version
 import jax
 import jax.numpy as jnp
 import jaxlib
 
 assert jax.__version__ == jaxlib.__version__ == "0.9.2"
-assert version("jax-cuda12-plugin") == version("jax-cuda12-pjrt") == "0.9.2"
 jax.config.update("jax_enable_x64", True)
 x = jnp.arange(8, dtype=jnp.float64)
 y = jax.jit(lambda values: values * values)(x)
@@ -183,7 +307,7 @@ Timer 主表分列显示 `run`（原累计时间扣除编译）、`compile`（�
 
 近思可将 `--detailed-timing` 作为 case 路径之后的参数传给 `submit_jinsi.sh`。前后对照应使用相同的 A800 资源、SIF、输入、输出文件系统和编译缓存条件；本地五天检查用于验证数值和筛选改动，集群加速比需在近思实测。该选项需要由新版 `cice.setup` 创建的入口。
 
-therm1 有冰格点分批试验使用 `--therm1-batch-size 4096`。它按当前冰面积重新排序格点，完整求解含冰的批次，无冰批次保留通量、雪和融池等轻量更新；超过一批时继续处理后续批次，最后恢复原格点顺序。每个格点内部的类别顺序与收敛阈值不变。`0` 为默认值，使用原全域算法；正数为每批格点数，大于等于域内格点总数时也使用原算法。此参数需要新版生成的 `run.py`。
+therm1 默认将物理水平格点数的 10% 向上取整作为有冰批容量，纯无冰组使用覆盖 20% 所需的最少完整批数。它按步首各类别的冰面积重新排列格点，含冰批走柱求解，无冰批保留通量、雪和融池等更新，最后恢复原格点顺序。`--therm1-batch-size 4096 --therm1-background-group-size 4` 可复现固定基线；批容量设为 0 使用全域求解。
 
 在近思的 **CICE-JAX 源码根目录**执行以下命令，分别创建两个相同配置的五天 case，再复用现有 SIF 提交对照，源代码从绑定目录读取：
 
